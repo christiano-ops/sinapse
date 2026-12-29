@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e1524">
+<meta name="robots" content="noindex">
+<title>Sinapse treino mental</title>
+<meta name="claude:search" content="Sinapse é um aplicativo de treino mental em português, feito para tablet. A pessoa joga treze jogos curtos de atenção, memória, velocidade, controle, planejamento e raciocínio, entre eles clássicos como Torre de Hanói, jogo da memória, quebra-cabeça de deslizar, sudoku, labirinto e trilha, com trinta níveis que sobem conforme o acerto. Tem treino do dia com cinco jogos, pontos de experiência, sequência de dias e uma tela de evolução com gráficos. Visual escuro em azul noite com destaque âmbar. Também chamado de treino cognitivo ou brain training.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: coluna única de até 980px; no jogo, o palco ocupa a tela inteira com uma barra fina no topo */
+  --bg:#0e1524;
+  --surface:#172035;
+  --raise:#1f2b47;
+  --line:#2b3a5c;
+  --text:#edf1fa;
+  --muted:#93a1c0;
+  --accent:#ffb03a;
+  --accent-ink:#221400;
+  --good:#35d6ae;
+  --bad:#ff7d6e;
+  --font-display:"Unbounded","Trebuchet MS",system-ui,sans-serif;
+  --font-body:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:18px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--bg);color:var(--text);
+  font:400 17px/1.45 var(--font-body);
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+  touch-action:manipulation;
+  overflow:hidden;
+}
+#app{height:100%;display:flex;flex-direction:column}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{text-wrap:balance}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+a{color:inherit;text-decoration:none}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- topo ---------- */
+.top{
+  display:flex;align-items:center;gap:20px;
+  padding:12px 20px;border-bottom:1px solid var(--line);
+  flex:none;
+}
+.brand{display:flex;align-items:center;gap:10px;font:700 17px/1 var(--font-display);letter-spacing:.06em}
+.brand svg{width:30px;height:30px;flex:none}
+.nav{display:flex;gap:4px;margin-left:auto}
+.nav a{padding:10px 16px;border-radius:999px;font-weight:600;color:var(--muted)}
+.nav a[aria-current="page"]{background:var(--raise);color:var(--text)}
+
+.page{flex:1;min-height:0;overflow-y:auto;padding:24px 20px 48px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
+.eyebrow{font:600 13px/1.2 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+
+/* ---------- treino de hoje ---------- */
+.today{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:24px}
+.today-main{display:flex;flex-direction:column;gap:22px}
+.today-main h1{font:700 clamp(24px,3.6vw,36px)/1.15 var(--font-display)}
+.track{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.track::before{content:"";position:absolute;left:10%;right:10%;top:23px;height:2px;background:var(--line)}
+.node{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;min-width:0}
+.node i{
+  width:48px;height:48px;border-radius:50%;display:grid;place-items:center;
+  background:var(--bg);border:2px solid var(--line);
+  font:700 16px/1 var(--font-display);font-style:normal;color:var(--muted);
+}
+.node.next i{border-color:var(--accent);color:var(--accent)}
+.node.done i{background:var(--good);border-color:var(--good);color:#04241c}
+.node b{font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.node span{font-size:13px;color:var(--muted)}
+.today-foot{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.today-foot p{color:var(--muted);flex:1;min-width:200px}
+
+.status{display:flex;flex-direction:column;gap:18px;justify-content:space-between}
+.big-n{font:700 56px/1 var(--font-display);color:var(--accent)}
+.meter{height:10px;border-radius:999px;background:var(--bg);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.status small,.muted{color:var(--muted);font-size:14px}
+.streak{display:flex;align-items:baseline;gap:10px;padding-top:16px;border-top:1px solid var(--line)}
+.streak strong{font:700 28px/1 var(--font-display)}
+
+/* ---------- botões ---------- */
+.btn-primary{
+  background:var(--accent);color:var(--accent-ink);
+  font:700 17px/1 var(--font-body);
+  padding:18px 28px;border-radius:14px;min-height:56px;
+}
+.btn-primary:active{transform:translateY(1px)}
+.btn-primary.big{font-size:20px;padding:22px 40px;min-height:68px}
+.btn-quiet{background:var(--raise);border:1px solid var(--line);padding:16px 24px;border-radius:14px;font-weight:600;min-height:56px}
+.btn-ghost{padding:12px 16px;border-radius:12px;font-weight:600;color:var(--muted);border:1px solid var(--line);min-height:48px}
+.btn-danger{background:transparent;border:1px solid var(--bad);color:var(--bad);padding:16px 24px;border-radius:14px;font-weight:600;min-height:56px}
+
+/* ---------- cartões de jogo ---------- */
+.sec-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.sec-head h2{font:700 20px/1.2 var(--font-display)}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.gcard{
+  text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:20px;display:flex;flex-direction:column;gap:10px;min-height:190px;
+}
+.gcard:active{background:var(--raise)}
+.gcard h3{font:700 19px/1.2 var(--font-display)}
+.gcard p{color:var(--muted);font-size:15px;flex:1}
+.gcard footer{display:flex;align-items:center;gap:12px}
+.gcard footer b{font-weight:700;white-space:nowrap}
+.gcard footer .meter{flex:1;height:6px}
+.gcard footer small{color:var(--muted);font-size:13px;white-space:nowrap}
+
+/* ---------- jogo ---------- */
+.game{height:100%;display:flex;flex-direction:column}
+.g-bar{display:flex;align-items:center;gap:16px;padding:10px 16px;flex:none}
+.g-title{flex:1;min-width:0;font-size:16px;color:var(--muted)}
+.g-title strong{font:700 16px/1 var(--font-display);color:var(--text);margin-right:8px}
+.g-step{font-weight:600;color:var(--muted);white-space:nowrap}
+.g-prog{height:6px;background:var(--surface);flex:none}
+.g-prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.stage{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{
+  background:var(--surface);border:1px solid var(--line);border-radius:22px;
+  padding:32px;max-width:560px;width:100%;
+  display:flex;flex-direction:column;gap:18px;align-items:flex-start;
+}
+.card h2{font:700 30px/1.15 var(--font-display)}
+.how{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:18px}
+.demo{display:flex;gap:14px;align-items:center;padding:14px 18px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.demo svg{width:56px;height:56px}
+.count{font:700 clamp(96px,22vw,180px)/1 var(--font-display);color:var(--accent)}
+.hint{font-size:18px;font-weight:600;text-align:center;min-height:1.45em}
+.hint.dim{color:var(--muted);font-weight:400;font-size:15px}
+
+.board{display:flex;flex-direction:column;align-items:center;gap:18px;width:100%;max-width:560px}
+.grid{display:grid;gap:10px;width:min(100%,58vh,520px);aspect-ratio:1}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g5{grid-template-columns:repeat(5,1fr);gap:8px}
+.g6{grid-template-columns:repeat(6,1fr);gap:6px}
+.cell{
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  display:grid;place-items:center;min-width:0;min-height:0;padding:0;
+  font:700 clamp(18px,4.4vh,34px)/1 var(--font-display);
+}
+.cell.on{background:var(--accent);border-color:var(--accent)}
+.cell.good{background:var(--good);border-color:var(--good)}
+.cell.bad{background:var(--bad);border-color:var(--bad)}
+.cell.done{opacity:.22}
+.match{width:min(100%,360px)}
+.match.good{background:var(--good)}
+.match.bad{background:var(--bad)}
+
+.gng{
+  width:100%;height:100%;min-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:16px;
+  border-radius:22px;border:2px solid var(--line);padding:24px;
+}
+.gng.good{border-color:var(--good)}
+.gng.bad{border-color:var(--bad)}
+.stim{width:min(44vh,260px);height:min(44vh,260px);display:grid;place-items:center}
+.stim svg{width:100%;height:100%}
+
+.mcq{display:flex;flex-direction:column;align-items:center;gap:24px;width:100%;max-width:640px}
+.timebar{width:100%;height:8px;border-radius:999px;background:var(--surface);overflow:hidden}
+.timebar i{display:block;height:100%;background:var(--accent);transform-origin:left center}
+.mcq-q{font:700 clamp(34px,7vw,60px)/1.15 var(--font-display);text-align:center;min-height:1.2em}
+.seqline{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;font-size:clamp(22px,4.4vw,38px)}
+.seqline span{padding:12px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.seqline .q{color:var(--accent);border-color:var(--accent)}
+.mcq-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%}
+.opt{
+  background:var(--surface);border:2px solid var(--line);border-radius:16px;
+  padding:20px 12px;min-height:76px;font:700 clamp(18px,3.4vw,26px)/1.1 var(--font-display);
+}
+.opt:active{background:var(--raise)}
+.opt.is-right{border-color:var(--good);color:var(--good)}
+.opt.is-wrong{border-color:var(--bad);color:var(--bad)}
+.pill{padding:10px 20px;border-radius:999px;background:var(--raise);font-weight:700;font-size:17px}
+.pill.alt{background:var(--text);color:var(--bg)}
+.stroop-word{font:700 clamp(44px,10vw,84px)/1.1 var(--font-display);min-height:1.1em;text-align:center}
+
+/* ---------- clássicos ---------- */
+.board.wide{max-width:680px}
+.hanoi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;height:min(46vh,340px)}
+.peg{
+  position:relative;display:flex;flex-direction:column-reverse;align-items:center;gap:4px;
+  padding:10px 6px 14px;border-radius:16px;background:var(--surface);border:2px solid var(--line);
+}
+.peg::before{content:"";position:absolute;bottom:12px;top:20%;left:50%;width:8px;margin-left:-4px;border-radius:4px;background:var(--line)}
+.peg.goal{border-color:var(--good)}
+.peg.sel{border-color:var(--accent)}
+.peg.bad{border-color:var(--bad)}
+.peg small{position:absolute;top:8px;left:0;right:0;text-align:center;font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--good)}
+.disc{position:relative;display:block;flex:none;height:clamp(18px,5vh,34px);border-radius:999px;transition:transform .12s}
+.peg.sel .disc:last-child{transform:translateY(-14px)}
+
+.pgrid{display:grid;gap:8px}
+.pcard{aspect-ratio:1;min-width:0;border-radius:14px;background:var(--raise);border:2px solid var(--line);display:grid;place-items:center;padding:14%}
+.pcard svg{width:100%;height:100%;visibility:hidden}
+.pcard.up{background:var(--bg)}
+.pcard.up svg{visibility:visible}
+.pcard.ok{border-color:var(--good);opacity:.5}
+.pcard.bad{border-color:var(--bad)}
+
+.cell.hole{visibility:hidden}
+.cell.fit{color:var(--good)}
+
+.sgrid{display:grid;gap:4px;width:min(100%,50vh,460px);aspect-ratio:1}
+.sgrid .cell{border-radius:8px}
+.cell.given{background:var(--raise);color:var(--muted)}
+.cell.filled{color:var(--good)}
+.cell.bx{margin-left:6px}
+.cell.by{margin-top:6px}
+.pad{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pad button{width:clamp(48px,11vw,68px);height:clamp(48px,8vh,64px);border-radius:14px;background:var(--surface);border:2px solid var(--line);font:700 24px/1 var(--font-display)}
+.pad button:active{background:var(--raise)}
+
+.maze{display:grid;width:min(100%,58vh,520px);aspect-ratio:1;border:3px solid var(--text);border-radius:6px;background:var(--surface);touch-action:none}
+.mz{position:relative;min-width:0;min-height:0;border:0 solid var(--text)}
+.mz.e{border-right-width:2px}
+.mz.s{border-bottom-width:2px}
+.mz.seen{background:rgba(255,176,58,.16)}
+.mz.goal::after,.mz.me::after{content:"";position:absolute;inset:18%;border-radius:50%}
+.mz.goal::after{background:var(--good)}
+.mz.me::after{background:var(--accent)}
+
+.trail{--d:clamp(38px,6.6vh,52px);position:relative;width:100%;height:min(60vh,520px);border-radius:22px;background:var(--surface);border:1px solid var(--line)}
+.trail svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.trail line{stroke:var(--good);stroke-width:3;opacity:.6;vector-effect:non-scaling-stroke}
+.dot{
+  position:absolute;width:var(--d);height:var(--d);transform:translate(-50%,-50%);padding:0;
+  border-radius:50%;background:var(--raise);border:2px solid var(--line);
+  display:grid;place-items:center;font:700 clamp(14px,2.5vh,19px)/1 var(--font-display);
+}
+.dot.done{background:var(--good);border-color:var(--good);color:var(--bg)}
+.dot.bad{background:var(--bad);border-color:var(--bad)}
+
+/* ---------- resultado ---------- */
+.res-n{font:700 clamp(64px,14vw,104px)/1 var(--font-display)}
+.res-n small{display:block;font:600 18px/1.3 var(--font-body);color:var(--muted);margin-top:8px}
+.res-line{font-size:19px;font-weight:600}
+.res-line.up{color:var(--good)}
+.res-row{display:flex;gap:24px;flex-wrap:wrap;color:var(--muted)}
+.res-row b{color:var(--text)}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
+
+/* ---------- evolução ---------- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:8px}
+.tile strong{font:700 28px/1 var(--font-display)}
+.tile span{color:var(--muted);font-size:14px}
+.chart{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;align-items:end;height:170px;padding-top:20px}
+.bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%;min-width:0}
+.bar i{display:block;width:100%;max-width:34px;border-radius:6px 6px 2px 2px;background:var(--line);min-height:3px}
+.bar.ok i{background:var(--accent)}
+.bar.some i{background:var(--muted)}
+.bar em{font-style:normal;font-size:12px;color:var(--muted);height:16px}
+.bar small{font-size:12px;color:var(--muted)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.skill{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.4fr) 120px 64px;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.skill:first-of-type{border-top:0}
+.skill h3{font:700 16px/1.2 var(--font-display)}
+.skill .lv{display:flex;align-items:center;gap:10px}
+.skill .lv .meter{flex:1;height:8px}
+.skill .lv b{white-space:nowrap}
+.skill svg{width:120px;height:36px;display:block}
+.skill .last{text-align:right;font-weight:700}
+.note{color:var(--muted);font-size:15px;max-width:65ch}
+
+/* ---------- ajustes ---------- */
+.rows{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:16px;padding:18px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.row:first-child{border-top:0}
+.row > div{flex:1;min-width:220px}
+.row h3{font:600 17px/1.3 var(--font-body)}
+.row p{color:var(--muted);font-size:15px}
+.switch{width:68px;height:40px;border-radius:999px;background:var(--line);position:relative;flex:none}
+.switch::after{content:"";position:absolute;top:5px;left:5px;width:30px;height:30px;border-radius:50%;background:var(--text);transition:left .15s}
+.switch[aria-checked="true"]{background:var(--good)}
+.switch[aria-checked="true"]::after{left:33px}
+
+@media (max-width:760px){
+  .today{grid-template-columns:1fr}
+  .skill{grid-template-columns:1fr 1fr}
+  .skill .last{text-align:left}
+}
+@media (max-width:540px){
+  .top{gap:10px;padding:10px 16px}
+  .brand span{display:none}
+  .nav a{padding:10px 12px}
+  .track{grid-template-columns:1fr;gap:12px}
+  .track::before{display:none}
+  .node{flex-direction:row;text-align:left;gap:12px}
+  .node span{margin-left:auto}
+  .card{padding:24px}
+}
+@media (prefers-reduced-motion:reduce){
+  .g-prog i,.switch::after{transition:none}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+
+/* =====================================================================
+   1. Ferramentas e regras puras (sem tela)
+   ===================================================================== */
+const MAXL = 30;
+const KEY = 'sinapse.v1';
+const HIST_MAX = 600;
+
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[rnd(0, a.length - 1)];
+const range = (a, b) => Array.from({length: b - a}, (_, i) => a + i);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function shuffle(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function median(a) {
+  if (!a.length) return 0;
+  const s = a.slice().sort((x, y) => x - y), m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+function dateKey(d) {
+  d = d || new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function blank() { return {v: 1, xp: 0, games: {}, hist: [], days: {}, cfg: {som: true}, up: 0, reset: 0}; }
+function norm(s) {
+  const b = blank();
+  if (!s || typeof s !== 'object' || s.v !== 1) return b;
+  return {
+    v: 1,
+    xp: Number(s.xp) || 0,
+    games: s.games && typeof s.games === 'object' ? s.games : {},
+    hist: Array.isArray(s.hist) ? s.hist : [],
+    days: s.days && typeof s.days === 'object' ? s.days : {},
+    cfg: Object.assign(b.cfg, s.cfg && typeof s.cfg === 'object' ? s.cfg : {}),
+    up: Number(s.up) || 0,
+    reset: Number(s.reset) || 0,
+  };
+}
+const clone = o => JSON.parse(JSON.stringify(o));
+
+/* Junta o progresso de dois aparelhos sem perder jogada nenhuma. */
+function merge(a, b) {
+  a = norm(clone(a)); b = norm(clone(b));
+  const rz = Math.max(a.reset, b.reset);
+  if (a.up < rz) { a = blank(); a.reset = rz; a.up = rz; }
+  if (b.up < rz) { b = blank(); b.reset = rz; b.up = rz; }
+  const base = a.up >= b.up ? a : b, other = base === a ? b : a;
+  const out = base;
+  out.hist = out.hist.filter(r => r.t > rz);
+  const seen = new Set(out.hist.map(r => r.t));
+  const floor = out.hist.length >= HIST_MAX ? out.hist[0].t : 0;
+  let add = 0;
+  for (const r of other.hist) {
+    if (r.t > rz && r.t > floor && !seen.has(r.t)) { out.hist.push(r); add += Number(r.x) || 0; }
+  }
+  out.hist.sort((x, y) => x.t - y.t);
+  if (out.hist.length > HIST_MAX) out.hist = out.hist.slice(-HIST_MAX);
+  out.xp += add;
+  for (const id in other.games) {
+    const g = other.games[id], m = out.games[id];
+    const plays = Math.max(g.plays || 0, m ? m.plays || 0 : 0), best = Math.max(g.best || 1, m ? m.best || 1 : 1);
+    if (!m || (g.t || 0) > (m.t || 0)) out.games[id] = Object.assign({}, g, {plays, best});
+    else { m.plays = plays; m.best = best; }
+  }
+  for (const k in other.days) {
+    const x = other.days[k], y = out.days[k];
+    if (!y) { out.days[k] = x; continue; }
+    const plan = y.plan || x.plan || [];
+    const p = [...new Set([...(y.p || []), ...(x.p || [])])];
+    out.days[k] = {n: Math.max(x.n || 0, y.n || 0), s: Math.max(x.s || 0, y.s || 0), plan, p, ok: plan.length > 0 && plan.every(i => p.includes(i))};
+  }
+  out.up = Math.max(a.up, b.up);
+  out.reset = rz;
+  return out;
+}
+/* Assinatura do progresso. As chaves vão em ordem fixa, porque a nuvem devolve os campos em outra ordem. */
+function canon(o) {
+  if (Array.isArray(o)) return o.map(canon);
+  if (o && typeof o === 'object') { const r = {}; for (const k of Object.keys(o).sort()) r[k] = canon(o[k]); return r; }
+  return o;
+}
+const sig = s => JSON.stringify(canon([s.xp, s.hist.length, s.hist.length ? s.hist[s.hist.length - 1].t : 0, s.games, s.days, s.cfg, s.reset]));
+
+/* Nível geral a partir do XP: cada nível pede mais que o anterior. */
+function geral(xp) {
+  const n = Math.floor(Math.sqrt(xp / 120)) + 1;
+  const a = 120 * (n - 1) ** 2, b = 120 * n ** 2;
+  return {n, cur: xp - a, need: b - a};
+}
+/* Sobe com 85% ou mais, fica entre 60% e 84%, desce abaixo de 60%. */
+function nextLevel(L, acc) {
+  if (acc >= 0.85 && L < MAXL) return L + 1;
+  if (acc < 0.6 && L > 1) return L - 1;
+  return L;
+}
+
+function distract(ans) {
+  const c = new Set();
+  for (const o of shuffle([1, -1, 2, -2, 10, -10, 3, -3, 5, -5, 11, -9])) {
+    const v = ans + o;
+    if (v !== ans && (v >= 0 || ans < 0)) c.add(v);
+    if (c.size >= 3) break;
+  }
+  let k = 4;
+  while (c.size < 3) { c.add(ans + k); k++; }
+  return shuffle([ans, ...c]);
+}
+
+function genCalc(L) {
+  const R = rnd; let a, b, c, txt, ans;
+  if (L <= 3) {
+    a = R(2, 9 + L * 3); b = R(2, 9);
+    if (R(0, 1)) { txt = a + ' + ' + b; ans = a + b; } else { if (a < b) [a, b] = [b, a]; txt = a + ' − ' + b; ans = a - b; }
+  } else if (L <= 7) {
+    a = R(12, 40 + L * 8); b = R(6, 30 + L * 4);
+    if (R(0, 1)) { txt = a + ' + ' + b; ans = a + b; } else { if (a < b) [a, b] = [b, a]; txt = a + ' − ' + b; ans = a - b; }
+  } else if (L <= 11) {
+    a = R(3, L <= 9 ? 9 : 12); b = R(3, 9); txt = a + ' × ' + b; ans = a * b;
+  } else if (L <= 15) {
+    const t = R(0, 2);
+    if (t === 0) { b = R(3, 9); ans = R(4, 12); a = b * ans; txt = a + ' ÷ ' + b; }
+    else if (t === 1) { a = R(6, 15); b = R(4, 9); txt = a + ' × ' + b; ans = a * b; }
+    else { a = R(120, 480); b = R(35, 99); if (R(0, 1)) { txt = a + ' + ' + b; ans = a + b; } else { txt = a + ' − ' + b; ans = a - b; } }
+  } else if (L <= 20) {
+    a = R(4, 12); b = R(3, 9);
+    if (R(0, 1)) { c = R(5, 30); txt = a + ' × ' + b + ' + ' + c; ans = a * b + c; }
+    else { c = R(5, Math.min(30, a * b - 1)); txt = a + ' × ' + b + ' − ' + c; ans = a * b - c; }
+  } else {
+    const t = R(0, 2);
+    if (t === 0) { a = R(13, 29 + L); b = R(4, 9); txt = a + ' × ' + b; ans = a * b; }
+    else if (t === 1) { const p = pick([10, 20, 25, 50, 75]); a = R(2, 24) * 20; txt = p + '% de ' + a; ans = a * p / 100; }
+    else { a = R(6, 14); b = R(6, 14); c = R(11, Math.min(60, a * b - 1)); txt = a + ' × ' + b + ' − ' + c; ans = a * b - c; }
+  }
+  return {text: txt, answer: ans, options: distract(ans)};
+}
+
+function genLogic(L) {
+  const R = rnd;
+  const type = L <= 3 ? 0 : L <= 6 ? R(0, 2) : L <= 10 ? R(1, 4) : L <= 14 ? R(3, 6) : L <= 18 ? R(4, 8) : R(5, 9);
+  let seq = [], n = 6;
+  if (type === 0) { const s = R(1, 20), d = R(2, 5 + L); for (let i = 0; i <= n; i++) seq.push(s + i * d); }
+  else if (type === 1) { const d = R(2, 9), s = R(60, 99); for (let i = 0; i <= n; i++) seq.push(s - i * d); }
+  else if (type === 2) { const s = R(1, 4), m = R(2, 3); n = 5; for (let i = 0; i <= n; i++) seq.push(s * m ** i); }
+  else if (type === 3) { const a = R(2, 6), b = R(7, 12); seq = [R(1, 15)]; for (let i = 0; i < n; i++) seq.push(seq[i] + (i % 2 ? b : a)); }
+  else if (type === 4) { const d0 = R(1, 4), inc = R(1, 3); seq = [R(1, 10)]; for (let i = 0; i < n; i++) seq.push(seq[i] + d0 + i * inc); }
+  else if (type === 5) { const off = R(0, 5), s = R(1, 5); for (let i = 0; i <= n; i++) seq.push((s + i) ** 2 + off); }
+  else if (type === 6) { seq = [R(1, 5), R(2, 7)]; for (let i = 2; i <= n; i++) seq.push(seq[i - 1] + seq[i - 2]); }
+  else if (type === 7) {
+    const s1 = R(1, 12), d1 = R(2, 6), s2 = R(30, 60), d2 = R(0, 1) ? -R(1, 4) : R(7, 10);
+    n = 7; for (let i = 0; i <= n; i++) seq.push(i % 2 ? s2 + ((i - 1) / 2) * d2 : s1 + (i / 2) * d1);
+  }
+  else if (type === 8) { const k = R(1, 5); seq = [R(1, 4)]; for (let i = 0; i < n; i++) seq.push(i % 2 ? seq[i] + k : seq[i] * 2); }
+  else {
+    let s, m, k;
+    do { s = R(1, 3); m = R(2, 3); k = R(-1, 3); } while (k === 0 || s * (m - 1) + k <= 0);
+    n = 5; seq = [s]; for (let i = 0; i < n; i++) seq.push(seq[i] * m + k);
+  }
+  const answer = seq[n];
+  return {terms: seq.slice(0, n), answer, options: distract(answer)};
+}
+
+/* Sequência do Rastro: alvos em posições sorteadas, com iscas nos níveis altos. */
+function nbackSeq(n, total, lure) {
+  const tIdx = new Set(shuffle(range(n, total)).slice(0, 7));
+  const seq = [];
+  for (let i = 0; i < total; i++) {
+    if (i < n) { seq.push(rnd(0, 8)); continue; }
+    if (tIdx.has(i)) { seq.push(seq[i - n]); continue; }
+    let cands = range(0, 9).filter(c => c !== seq[i - n]);
+    if (lure && Math.random() < 0.2) {
+      const l = [seq[i - n + 1], seq[i - n - 1]].filter(x => x !== undefined && x !== seq[i - n]);
+      if (l.length) cands = l;
+    }
+    seq.push(pick(cands));
+  }
+  return {seq, tIdx};
+}
+
+/* ---------- Clássicos: regras puras ---------- */
+
+/* Torre de Hanói. Pinos 0, 1 e 2; cada pino é uma pilha de baixo para cima; o disco 1 é o menor. */
+function torreCfg(L) {
+  const [n, mix] = L <= 2 ? [3, false] : L <= 5 ? [4, false] : L <= 8 ? [4, true] : L <= 12 ? [5, false] : L <= 17 ? [5, true] : L <= 22 ? [6, false] : [6, true];
+  return {n, mix, per: 6 - (L - 1) * 0.1};
+}
+/* Menor número de movimentos para levar tudo ao pino de destino, saindo de qualquer arrumação. */
+function torreMin(pegs, goal) {
+  const pos = [];
+  pegs.forEach((p, i) => p.forEach(d => { pos[d] = i; }));
+  const cost = (k, t) => k === 0 ? 0 : pos[k] === t ? cost(k - 1, t) : cost(k - 1, 3 - pos[k] - t) + 2 ** (k - 1);
+  return cost(pos.length - 1, goal);
+}
+function torreStart(n, mix) {
+  if (!mix) return [range(1, n + 1).reverse(), [], []];
+  const floor = Math.ceil(0.6 * (2 ** n - 1));
+  for (;;) {
+    const pegs = [[], [], []];
+    for (let d = n; d >= 1; d--) pegs[rnd(0, 2)].push(d);
+    if (torreMin(pegs, 2) >= floor) return pegs;
+  }
+}
+function torreMove(pegs, a, b) {
+  if (a === b || !pegs[a].length) return false;
+  const d = pegs[a][pegs[a].length - 1], top = pegs[b][pegs[b].length - 1];
+  if (top !== undefined && top < d) return false;
+  pegs[b].push(pegs[a].pop());
+  return true;
+}
+/* Quantos discos, do maior para o menor, já estão firmes no destino. */
+function torreFixos(pegs, goal, n) { let k = 0; while (k < n && pegs[goal][k] === n - k) k++; return k; }
+
+/* Pares (jogo da memória). Faixas: do nível, até o nível, pares, colunas. */
+const PARES_BANDS = [[1, 2, 4, 4], [3, 5, 6, 4], [6, 10, 8, 4], [11, 16, 10, 5], [17, 23, 12, 6], [24, 30, 15, 6]];
+function paresCfg(L) {
+  const [a, b, pairs, cols] = PARES_BANDS.find(x => L <= x[1]);
+  const pos = (L - a) / (b - a);
+  const par = Math.ceil(pairs * (2.2 - 0.4 * pos));
+  return {pairs, cols, rows: pairs * 2 / cols, par, limit: Math.round(par * 4.2) * 1000, show: Math.round(950 - 350 * pos)};
+}
+function paresDeck(pairs) {
+  const all = [];
+  for (const s in SHAPES) for (const c in TINTS) all.push(s + ':' + c);
+  const ids = shuffle(all).slice(0, pairs);
+  return shuffle([...ids, ...ids]);
+}
+
+/* Desliza (quebra-cabeça de deslizar). O estado é a lista das casas; 0 é o espaço vazio. */
+function deslizaCfg(L) {
+  const n = L <= 18 ? 3 : 4;
+  const k = L <= 10 ? 4 + L * 2 : L <= 18 ? 40 + (L - 11) * 4 : 8 + (L - 19) * 2;
+  return {n, k, mult: 2 - (L - 1) * 0.02};
+}
+const deslizaViz = (n, i) => [i - n, i + n, i % n ? i - 1 : -1, i % n < n - 1 ? i + 1 : -1].filter(j => j >= 0 && j < n * n);
+const deslizaOk = st => st.every((v, i) => v === (i + 1) % st.length);
+/* Embaralha andando k passos a partir do pronto: assim sempre tem solução. */
+function deslizaMix(n, k) {
+  for (;;) {
+    const st = range(1, n * n).concat(0);
+    let e = n * n - 1, prev = -1;
+    for (let i = 0; i < k; i++) { const j = pick(deslizaViz(n, e).filter(x => x !== prev)); st[e] = st[j]; st[j] = 0; prev = e; e = j; }
+    if (!deslizaOk(st)) return st;
+  }
+}
+/* Menor número de movimentos (busca em profundidade crescente). Devolve -1 se passar do teto de trabalho. */
+function deslizaOpt(st, n, cap) {
+  const N = n * n, s = st.slice(), viz = range(0, N).map(i => deslizaViz(n, i));
+  const far = (i, v) => Math.abs((i % n) - ((v - 1) % n)) + Math.abs(((i / n) | 0) - (((v - 1) / n) | 0));
+  let nodes = 0, over = false;
+  const go = (e, g, hv, prev, bound) => {
+    if (g + hv > bound) return g + hv;
+    if (hv === 0) return -1;
+    if (++nodes > cap) { over = true; return -1; }
+    let min = Infinity;
+    for (const j of viz[e]) {
+      if (j === prev) continue;
+      const v = s[j], nh = hv - far(j, v) + far(e, v);
+      s[e] = v; s[j] = 0;
+      const t = go(j, g + 1, nh, e, bound);
+      s[j] = v; s[e] = 0;
+      if (t === -1) return -1;
+      if (t < min) min = t;
+    }
+    return min;
+  };
+  const h0 = s.reduce((a, v, i) => a + (v ? far(i, v) : 0), 0);
+  for (let bound = h0; ;) {
+    const t = go(s.indexOf(0), 0, h0, -1, bound);
+    if (t === -1) return over ? -1 : bound;
+    bound = t;
+  }
+}
+function deslizaMake(n, k) {
+  const floor = Math.min(Math.ceil(k / 2), n === 3 ? 18 : 16);
+  for (let i = 0; ; i++) {
+    const st = deslizaMix(n, k);
+    let opt = deslizaOpt(st, n, 150000);
+    if (opt < 0) { if (i < 6) continue; opt = k; }
+    if (opt >= floor || i >= 12) return {st, opt};
+  }
+}
+/* Desliza a peça tocada, e as que estiverem entre ela e o vazio. Devolve quantas peças andaram. */
+function deslizaMove(st, n, i) {
+  let e = st.indexOf(0);
+  const row = ((i / n) | 0) === ((e / n) | 0), col = i % n === e % n;
+  if (i === e || !(row || col)) return 0;
+  const step = row ? (i > e ? 1 : -1) : (i > e ? n : -n);
+  let c = 0;
+  while (e !== i) { st[e] = st[e + step]; e += step; st[e] = 0; c++; }
+  return c;
+}
+
+/* Sudoku pequeno: 4 por 4 (blocos 2 por 2) e 6 por 6 (blocos de 3 colunas por 2 linhas). */
+function sudokuCfg(L) {
+  if (L <= 10) return {n: 4, bw: 2, bh: 2, blanks: 4 + Math.round((L - 1) * 2 / 3), per: 12 - (L - 1) * 0.4};
+  return {n: 6, bw: 3, bh: 2, blanks: 8 + Math.round((L - 11) * 16 / 19), per: 16 - (L - 11) * 0.26};
+}
+function sudokuFree(g, n, bw, bh, i, v) {
+  const r = (i / n) | 0, c = i % n, r0 = r - r % bh, c0 = c - c % bw;
+  for (let k = 0; k < n; k++) if (g[r * n + k] === v || g[k * n + c] === v) return false;
+  for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) if (g[(r0 + y) * n + c0 + x] === v) return false;
+  return true;
+}
+/* Conta as soluções até o teto. Com teto 1, deixa o quadro preenchido com a solução achada. */
+function sudokuSolve(g, n, bw, bh, cap, mix) {
+  const i = g.indexOf(0);
+  if (i < 0) return 1;
+  let count = 0;
+  const vals = mix ? shuffle(range(1, n + 1)) : range(1, n + 1);
+  for (const v of vals) {
+    if (!sudokuFree(g, n, bw, bh, i, v)) continue;
+    g[i] = v;
+    count += sudokuSolve(g, n, bw, bh, cap - count, mix);
+    if (count >= cap) return count;
+    g[i] = 0;
+  }
+  return count;
+}
+/* Tira casas uma a uma, só enquanto o quadro continuar com uma única solução. */
+function sudokuMake(n, bw, bh, blanks) {
+  let best = null;
+  for (let t = 0; t < 6; t++) {
+    const sol = new Array(n * n).fill(0);
+    sudokuSolve(sol, n, bw, bh, 1, true);
+    const puz = sol.slice();
+    let out = 0;
+    for (const i of shuffle(range(0, n * n))) {
+      if (out >= blanks) break;
+      const v = puz[i];
+      puz[i] = 0;
+      if (sudokuSolve(puz.slice(), n, bw, bh, 2, false) === 1) out++; else puz[i] = v;
+    }
+    if (!best || out > best.out) best = {puz, sol, out};
+    if (out >= blanks) break;
+  }
+  return best;
+}
+
+/* Labirinto. Cada casa guarda os lados abertos: norte 1, leste 2, sul 4, oeste 8. */
+const LAB_DIR = [[1, 0, -1, 4], [2, 1, 0, 8], [4, 0, 1, 1], [8, -1, 0, 2]];
+function labCfg(L) { return {n: 5 + Math.floor((L - 1) / 3), per: 1.7 - (L - 1) * 0.03}; }
+function labMake(n) {
+  const open = new Array(n * n).fill(0), seen = new Array(n * n).fill(false), stack = [0];
+  seen[0] = true;
+  while (stack.length) {
+    const i = stack[stack.length - 1], x = i % n, y = (i / n) | 0;
+    const opts = LAB_DIR.filter(d => { const X = x + d[1], Y = y + d[2]; return X >= 0 && Y >= 0 && X < n && Y < n && !seen[Y * n + X]; });
+    if (!opts.length) { stack.pop(); continue; }
+    const d = pick(opts), j = (y + d[2]) * n + x + d[1];
+    open[i] |= d[0]; open[j] |= d[3]; seen[j] = true; stack.push(j);
+  }
+  return open;
+}
+function labDist(open, n, from) {
+  const dist = new Array(n * n).fill(-1), q = [from];
+  dist[from] = 0;
+  for (let k = 0; k < q.length; k++) {
+    const i = q[k];
+    for (const d of LAB_DIR) if (open[i] & d[0]) { const j = i + d[2] * n + d[1]; if (dist[j] < 0) { dist[j] = dist[i] + 1; q.push(j); } }
+  }
+  return dist;
+}
+
+/* Trilha (ligar os pontos em ordem): só números, número e letra alternados, e de trás para frente. */
+function trilhaCfg(L) {
+  if (L <= 8) return {mode: 'num', n: 8 + (L - 1) * 2, per: 2.6 - (L - 1) * 0.17};
+  if (L <= 18) return {mode: 'alt', n: 10 + 2 * Math.round((L - 9) * 7 / 9), per: 3.6 - (L - 9) * 0.12};
+  return {mode: 'inv', n: 12 + 2 * Math.round((L - 19) * 7 / 11), per: 4 - (L - 19) * 0.09};
+}
+function trilhaSeq(mode, n) {
+  if (mode === 'num') return range(1, n + 1).map(String);
+  const out = [];
+  for (let k = 0; k < n / 2; k++) { const i = mode === 'inv' ? n / 2 - 1 - k : k; out.push(String(i + 1), String.fromCharCode(65 + i)); }
+  return out;
+}
+/* Posições em porcentagem do campo: uma por casa de uma grade invisível, com um pouco de desvio. */
+function trilhaPos(count) {
+  const cols = count <= 12 ? 4 : count <= 20 ? 5 : 6, rows = Math.max(3, Math.ceil(count / cols));
+  const w = 84 / cols, t = 84 / rows;
+  return shuffle(range(0, cols * rows)).slice(0, count).map(i => ({
+    x: 8 + w * (i % cols + 0.5) + (Math.random() - 0.5) * w * 0.24,
+    y: 8 + t * (((i / cols) | 0) + 0.5) + (Math.random() - 0.5) * t * 0.24,
+  }));
+}
+
+/* =====================================================================
+   2. Estado e gravação
+   ===================================================================== */
+let S = blank();
+function loadLocal() {
+  try { return norm(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return blank(); }
+}
+function saveLocal() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* sem armazenamento: segue em memória */ }
+}
+function save() { S.up = Date.now(); saveLocal(); cloud.push(); }
+
+const cloud = {
+  ref: null, ready: false, status: 'local', writing: false, dirty: false, onchange: null, sent: '', echo: 0,
+  set(s) { this.status = s; if (this.onchange) this.onchange(); },
+  async init() {
+    try {
+      if (!(window.claude && window.claude.use)) return this.set('local');
+      this.set('ligando');
+      const [user, db] = await Promise.all([window.claude.use('user'), window.claude.use('db')]);
+      if (!user || !db) return this.set('local');
+      const id = await user.id();
+      if (!id) return this.set('local');
+      this.ref = db.doc('data/users/' + id + '/estado');
+      const timer = setTimeout(() => { if (!this.ready) this.set('lento'); }, 10000);
+      this.ref.onSnapshot(snap => {
+        if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+        clearTimeout(timer);
+        this.ready = true;
+        const remote = snap.exists ? norm(clone(snap.data())) : null;
+        if (!remote) { if (S.hist.length) this.push(); else this.set('nuvem'); return; }
+        const m = merge(S, remote);
+        const mine = sig(m) !== sig(S), theirs = sig(m) !== sig(remote);
+        if (mine) { S = m; saveLocal(); if (typeof onRemote === 'function') onRemote(); }
+        /* trava: nunca regrava o mesmo conteúdo mais de duas vezes seguidas em resposta à nuvem */
+        const now = sig(m);
+        if (now === this.sent) this.echo++; else this.echo = 0;
+        if (theirs && this.echo < 2) this.push(); else this.set('nuvem');
+      }, () => { clearTimeout(timer); this.ref = null; this.ready = false; this.set('erro'); });
+    } catch (e) { this.set('local'); }
+  },
+  async push() {
+    if (!this.ready || !this.ref) return;
+    this.dirty = true;
+    if (this.writing) return;
+    this.writing = true;
+    while (this.dirty) {
+      this.dirty = false;
+      try { const body = clone(S); await this.ref.set(body); this.sent = sig(body); this.set('nuvem'); }
+      catch (e) { this.set('erro'); break; }
+    }
+    this.writing = false;
+  },
+};
+const CLOUD_TEXT = {
+  nuvem: 'Progresso salvo na sua conta. Vale em qualquer aparelho com o mesmo login.',
+  local: 'Progresso salvo só neste aparelho. Se os dados do navegador forem apagados, ele se perde.',
+  ligando: 'Conectando com a sua conta…',
+  lento: 'A conta ainda não respondeu. O progresso fica guardado neste aparelho e sobe depois.',
+  erro: 'Não foi possível salvar na conta agora. O progresso fica guardado neste aparelho.',
+};
+
+const ORDER = ['foco', 'torre', 'seq', 'pares', 'cores', 'desliza', 'olho', 'sudoku', 'rastro', 'labirinto', 'calc', 'trilha', 'logica'];
+const lvl = id => clamp((S.games[id] && S.games[id].lvl) || 1, 1, MAXL);
+
+function pickPlan() {
+  return ORDER.map((id, i) => ({id, i, t: (S.games[id] && S.games[id].t) || 0}))
+    .sort((a, b) => a.t - b.t || a.i - b.i).slice(0, 5)
+    .sort((a, b) => a.i - b.i).map(x => x.id);
+}
+function day() {
+  const k = dateKey();
+  let d = S.days[k];
+  if (!d) d = S.days[k] = {n: 0, s: 0, ok: false, p: [], plan: pickPlan()};
+  if (!Array.isArray(d.plan) || !d.plan.length) d.plan = pickPlan();
+  if (!Array.isArray(d.p)) d.p = [];
+  d.plan = d.plan.filter(id => ORDER.includes(id));
+  return d;
+}
+function streak() {
+  let n = 0; const d = new Date();
+  if (!(S.days[dateKey(d)] && S.days[dateKey(d)].ok)) d.setDate(d.getDate() - 1);
+  while (S.days[dateKey(d)] && S.days[dateKey(d)].ok) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function commit(id, L, r, secs) {
+  const acc = clamp(Number(r.acc) || 0, 0, 1);
+  const nl = nextLevel(L, acc);
+  const xp = Math.round(acc * 60 + L * 4 + (nl > L ? 20 : 0));
+  const t = Date.now();
+  const g = S.games[id] || (S.games[id] = {lvl: 1, best: 1, plays: 0, t: 0});
+  g.lvl = nl; g.best = Math.max(g.best || 1, nl); g.plays = (g.plays || 0) + 1; g.t = t;
+  S.hist.push({t, g: id, l: L, a: Math.round(acc * 100), r: Math.round(r.rt || 0), x: xp});
+  if (S.hist.length > HIST_MAX) S.hist = S.hist.slice(-HIST_MAX);
+  S.xp += xp;
+  const d = day();
+  d.n++; d.s += Math.round(secs);
+  if (d.plan.includes(id) && !d.p.includes(id)) d.p.push(id);
+  d.ok = d.plan.every(x => d.p.includes(x));
+  save();
+  return {acc, L, nl, xp};
+}
+
+/* =====================================================================
+   3. Tela: utilitários
+   ===================================================================== */
+let app = null, current = null, onRemote = null;
+
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const k in attrs) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) {
+    if (c == null || c === false) continue;
+    e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  return e;
+}
+/* SVG só de constantes do próprio código, nunca de dado salvo. */
+function svg(inner, viewBox, attrs) {
+  const t = document.createElement('template');
+  t.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + viewBox + '" ' + (attrs || '') + '>' + inner + '</svg>';
+  return t.content.firstChild;
+}
+
+let AC = null;
+function audioInit() {
+  if (!S.cfg.som) return;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; }
+}
+function tone(f, d, type, vol) {
+  if (!S.cfg.som || !AC) return;
+  try {
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+    o.type = type || 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(vol || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d);
+  } catch (e) { /* som é opcional */ }
+}
+const sfx = {
+  ok: () => tone(880, 0.09),
+  no: () => tone(196, 0.14, 'triangle', 0.06),
+  tick: () => tone(520, 0.04),
+  up: () => { tone(660, 0.1); setTimeout(() => tone(990, 0.16), 110); },
+};
+const fx = good => good ? sfx.ok() : sfx.no();
+function flash(el, good) {
+  const c = good ? 'good' : 'bad';
+  el.classList.add(c); setTimeout(() => el.classList.remove(c), 260);
+}
+
+class Abort extends Error {}
+function makeCtx(stage) {
+  const timers = new Set(); let alive = true;
+  return {
+    stage,
+    wait(ms) {
+      return new Promise((res, rej) => {
+        if (!alive) return rej(new Abort());
+        const e = {rej, t: setTimeout(() => { timers.delete(e); res(); }, ms)};
+        timers.add(e);
+      });
+    },
+    /* espera um toque (arm recebe a função que encerra) ou o tempo acabar; devolve null no tempo */
+    until(ms, arm) {
+      return new Promise((res, rej) => {
+        if (!alive) return rej(new Abort());
+        let done = false;
+        const e = {rej, t: null};
+        const fin = v => { if (done || !alive) return; done = true; if (e.t) clearTimeout(e.t); timers.delete(e); res(v); };
+        if (ms != null) e.t = setTimeout(() => fin(null), ms);
+        timers.add(e);
+        arm(fin);
+      });
+    },
+    stop() {
+      if (!alive) return;
+      alive = false;
+      for (const e of timers) { if (e.t) clearTimeout(e.t); e.rej(new Abort()); }
+      timers.clear();
+    },
+  };
+}
+function timebar() {
+  const i = h('i'); const el = h('div', {class: 'timebar'}, i);
+  return {
+    el,
+    start(ms) { i.style.transition = 'none'; i.style.transform = 'scaleX(1)'; void i.offsetWidth; i.style.transition = 'transform ' + ms + 'ms linear'; i.style.transform = 'scaleX(0)'; },
+    stop() { const m = getComputedStyle(i).transform; i.style.transition = 'none'; i.style.transform = m; },
+  };
+}
+const secs = ms => (ms / 1000).toFixed(ms < 10000 ? 1 : 0).replace('.', ',');
+
+/* =====================================================================
+   4. Os jogos
+   ===================================================================== */
+const SHAPES = {
+  circulo: '<circle cx="50" cy="50" r="42"/>',
+  quadrado: '<rect x="10" y="10" width="80" height="80" rx="8"/>',
+  triangulo: '<path d="M50 8 94 88H6z"/>',
+  losango: '<path d="M50 4 96 50 50 96 4 50z"/>',
+  estrela: '<path d="M50 5l13.2 28.3 31 4-22.8 21.4 5.9 30.7L50 74.5 22.7 89.4l5.9-30.7L5.8 37.3l31-4z"/>',
+};
+const SHAPE_NAME = {circulo: 'círculo', quadrado: 'quadrado', triangulo: 'triângulo', losango: 'losango', estrela: 'estrela'};
+const TINTS = {laranja: '#ffb03a', azul: '#4da3ff', verde: '#3ddb8f', rosa: '#ff6fae', lilas: '#b08cff'};
+const TINT_NAME = {laranja: 'laranja', azul: 'azul', verde: 'verde', rosa: 'rosa', lilas: 'lilás'};
+const shapeEl = (s, color) => svg(SHAPES[s], '0 0 100 100', 'fill="' + color + '" aria-hidden="true"');
+const COLORS = [
+  {n: 'VERMELHO', c: '#ff5d5d'}, {n: 'AZUL', c: '#4da3ff'}, {n: 'VERDE', c: '#3ddb8f'},
+  {n: 'AMARELO', c: '#ffd84d'}, {n: 'ROXO', c: '#b08cff'},
+];
+
+async function runMCQ(ctx, hud, n, limit, gen) {
+  let ok = 0; const rts = [];
+  const q = h('div', {class: 'mcq-q num'}), opts = h('div', {class: 'mcq-opts'}), bar = timebar();
+  ctx.stage.replaceChildren(h('div', {class: 'mcq'}, bar.el, q, opts));
+  for (let i = 0; i < n; i++) {
+    hud.prog(i, n);
+    const it = gen();
+    q.replaceChildren(it.prompt);
+    let choose = null;
+    const btns = it.options.map(o => h('button', {class: 'opt num', onclick: () => choose && choose(o)}, o));
+    opts.replaceChildren(...btns);
+    bar.start(limit);
+    const t0 = performance.now();
+    const a = await ctx.until(limit, fin => { choose = fin; });
+    choose = null; bar.stop();
+    const good = a === it.answer;
+    if (good) { ok++; rts.push(performance.now() - t0); }
+    btns.forEach((b, j) => {
+      const o = it.options[j];
+      if (o === it.answer) b.classList.add('is-right'); else if (o === a) b.classList.add('is-wrong');
+      b.disabled = true;
+    });
+    fx(good);
+    await ctx.wait(good ? 450 : 1200);
+  }
+  return {acc: ok / n, rt: median(rts)};
+}
+
+/* Clássicos: um relógio só para a partida inteira. next() espera o próximo toque e devolve null quando o tempo acaba. */
+function clock(ctx, limit) {
+  const bar = timebar(), t0 = performance.now();
+  let fin = null, on = false;
+  return {
+    el: bar.el,
+    tap(v) { if (fin) fin(v); },
+    async next() {
+      const left = limit - (performance.now() - t0);
+      if (left <= 0) return null;
+      if (!on) { on = true; bar.start(left); }
+      const a = await ctx.until(left, f => { fin = f; });
+      fin = null;
+      return a;
+    },
+    stop() { bar.stop(); },
+    spent: () => performance.now() - t0,
+  };
+}
+const fmtLimit = ms => { const s = Math.round(ms / 1000); return s < 60 ? s + ' segundos' : Math.floor(s / 60) + ' min' + (s % 60 ? ' e ' + (s % 60) + ' s' : ''); };
+const errTxt = n => n === 0 ? 'nenhum erro' : n === 1 ? '1 erro' : n + ' erros';
+const DISC = ['#ffb03a', '#4da3ff', '#3ddb8f', '#ff6fae', '#b08cff', '#ffd84d'];
+
+const GAMES = {
+  foco: {
+    name: 'Foco', dom: 'Atenção e freio',
+    tag: 'Reaja ao alvo e segure o impulso em todo o resto.',
+    setup(L) {
+      const shapes = Object.keys(SHAPES), tints = Object.keys(TINTS);
+      const ts = pick(shapes), tc = pick(tints);
+      const mode = L >= 10 ? 'both' : (L % 2 ? 'shape' : 'color');
+      const inverse = L >= 18 && L % 2 === 1;
+      const show = Math.max(420, 1000 - L * 25), n = 30;
+      const label = mode === 'shape' ? SHAPE_NAME[ts] + ' de qualquer cor'
+        : mode === 'color' ? 'qualquer figura ' + TINT_NAME[tc]
+        : SHAPE_NAME[ts] + ' ' + TINT_NAME[tc];
+      const demo = h('div', {class: 'demo'},
+        mode === 'color' ? [shapeEl(ts, TINTS[tc]), shapeEl(pick(shapes.filter(s => s !== ts)), TINTS[tc])]
+          : shapeEl(ts, mode === 'shape' ? '#edf1fa' : TINTS[tc]),
+        h('strong', null, label));
+      const lines = inverse
+        ? ['Toque em TODAS as figuras, menos nesta: ' + label + '.', 'Quando ela aparecer, não toque.', 'São ' + n + ' figuras. Cada uma fica ' + secs(show) + ' s na tela.']
+        : ['Toque só quando aparecer: ' + label + '.', 'Em qualquer outra figura, não toque.', 'São ' + n + ' figuras. Cada uma fica ' + secs(show) + ' s na tela.'];
+      const other = (arr, x) => pick(arr.filter(v => v !== x));
+      function target() { return mode === 'shape' ? [ts, pick(tints)] : mode === 'color' ? [pick(shapes), tc] : [ts, tc]; }
+      function nonTarget() {
+        if (mode === 'shape') return [other(shapes, ts), pick(tints)];
+        if (mode === 'color') return [pick(shapes), other(tints, tc)];
+        const r = Math.random();
+        return r < 0.35 ? [ts, other(tints, tc)] : r < 0.7 ? [other(shapes, ts), tc] : [other(shapes, ts), other(tints, tc)];
+      }
+      return {
+        lines, demo,
+        async play(ctx, hud) {
+          let onTap = null;
+          const stim = h('div', {class: 'stim'});
+          const zone = h('div', {class: 'gng', onpointerdown: e => { e.preventDefault(); if (onTap) onTap(); }},
+            h('p', {class: 'hint'}, (inverse ? 'Não toque em: ' : 'Toque em: ') + label),
+            stim,
+            h('p', {class: 'hint dim'}, 'Toque em qualquer lugar deste quadro'));
+          ctx.stage.replaceChildren(zone);
+          const plan = shuffle(range(0, n).map(i => i < Math.round(n * 0.7)));
+          let hit = 0, miss = 0, fa = 0, cr = 0; const rts = [];
+          await ctx.wait(600);
+          for (let i = 0; i < n; i++) {
+            hud.prog(i, n);
+            const go = plan[i];
+            const [s, c] = (go !== inverse) ? target() : nonTarget();
+            stim.replaceChildren(shapeEl(s, TINTS[c]));
+            const t0 = performance.now();
+            const a = await ctx.until(show, fin => { onTap = () => fin(performance.now() - t0); });
+            onTap = null;
+            stim.replaceChildren();
+            if (go) { if (a != null) { hit++; rts.push(a); flash(zone, true); sfx.tick(); } else { miss++; flash(zone, false); sfx.no(); } }
+            else if (a != null) { fa++; flash(zone, false); sfx.no(); }
+            else cr++;
+            await ctx.wait(rnd(450, 800));
+          }
+          const goN = hit + miss, ngN = fa + cr;
+          return {acc: ((goN ? hit / goN : 1) + (ngN ? cr / ngN : 1)) / 2, rt: median(rts)};
+        },
+      };
+    },
+  },
+
+  seq: {
+    name: 'Sequência', dom: 'Memória de trabalho',
+    tag: 'Guarde a ordem das casas que acendem e repita.',
+    setup(L) {
+      const side = L < 6 ? 3 : L < 16 ? 4 : 5, cells = side * side;
+      const len = Math.min(3 + Math.floor((L - 1) / 3), cells - 1, 12);
+      const rev = L >= 7 && L % 3 === 0;
+      const on = Math.max(320, 700 - L * 12), rounds = 5;
+      return {
+        lines: ['Observe as casas que acendem.',
+          rev ? 'Depois toque nelas na ordem inversa, da última para a primeira.' : 'Depois toque nelas na mesma ordem.',
+          'Sequência de ' + len + ' casas. São ' + rounds + ' rodadas.'],
+        async play(ctx, hud) {
+          let pickFn = null;
+          const msg = h('p', {class: 'hint'});
+          const els = range(0, cells).map(i => h('button', {class: 'cell', 'aria-label': 'casa ' + (i + 1), onpointerdown: e => { e.preventDefault(); if (pickFn) pickFn(i); }}));
+          ctx.stage.replaceChildren(h('div', {class: 'board'}, msg, h('div', {class: 'grid g' + side}, els)));
+          let score = 0;
+          for (let r = 0; r < rounds; r++) {
+            hud.prog(r, rounds);
+            msg.textContent = 'Observe';
+            await ctx.wait(700);
+            const seq = shuffle(range(0, cells)).slice(0, len);
+            for (const c of seq) { els[c].classList.add('on'); sfx.tick(); await ctx.wait(on); els[c].classList.remove('on'); await ctx.wait(220); }
+            msg.textContent = rev ? 'Agora na ordem inversa' : 'Agora repita';
+            const want = rev ? seq.slice().reverse() : seq;
+            let k = 0;
+            while (k < len) {
+              const c = await ctx.until(null, fin => { pickFn = fin; });
+              pickFn = null;
+              if (c === want[k]) { flash(els[c], true); sfx.tick(); k++; }
+              else { flash(els[c], false); sfx.no(); break; }
+            }
+            score += k / len;
+            if (k === len) { msg.textContent = 'Certo'; sfx.ok(); await ctx.wait(700); }
+            else { msg.textContent = 'A próxima era esta'; els[want[k]].classList.add('on'); await ctx.wait(1100); els[want[k]].classList.remove('on'); }
+          }
+          return {acc: score / rounds, rt: 0};
+        },
+      };
+    },
+  },
+
+  cores: {
+    name: 'Cores', dom: 'Controle e flexibilidade',
+    tag: 'Responda pela cor da tinta, não pela palavra.',
+    setup(L) {
+      const k = L < 4 ? 3 : L < 12 ? 4 : 5;
+      const pCong = Math.max(0.2, 0.5 - L * 0.04);
+      const limit = Math.max(1100, 3200 - L * 90), sw = L >= 10, n = 24;
+      const lines = ['Aparece o nome de uma cor, pintado com outra cor.', 'Toque no botão da COR DA TINTA, não da palavra.'];
+      if (sw) lines.push('Atenção: quando o aviso mudar para PALAVRA, toque no que está escrito.');
+      lines.push('São ' + n + ' respostas, ' + secs(limit) + ' s para cada.');
+      return {
+        lines,
+        async play(ctx, hud) {
+          const cols = COLORS.slice(0, k);
+          const pill = h('div', {class: 'pill'}), word = h('div', {class: 'stroop-word'}), bar = timebar(), opts = h('div', {class: 'mcq-opts'});
+          ctx.stage.replaceChildren(h('div', {class: 'mcq'}, bar.el, pill, word, opts));
+          let ok = 0, rule = 'tinta', order = shuffle(cols); const rts = [];
+          for (let i = 0; i < n; i++) {
+            hud.prog(i, n);
+            if (sw && i > 0 && Math.random() < 0.3) rule = rule === 'tinta' ? 'palavra' : 'tinta';
+            pill.textContent = rule === 'tinta' ? 'Toque na COR DA TINTA' : 'Toque na PALAVRA escrita';
+            pill.classList.toggle('alt', rule === 'palavra');
+            const w = pick(cols), ink = Math.random() < pCong ? w : pick(cols.filter(c => c !== w));
+            word.textContent = w.n; word.style.color = ink.c;
+            if (L >= 15) order = shuffle(cols);
+            const right = rule === 'tinta' ? ink : w;
+            let choose = null;
+            const btns = order.map(c => h('button', {class: 'opt', onclick: () => choose && choose(c)}, c.n));
+            opts.replaceChildren(...btns);
+            bar.start(limit);
+            const t0 = performance.now();
+            const a = await ctx.until(limit, fin => { choose = fin; });
+            choose = null; bar.stop();
+            const good = a === right;
+            if (good) { ok++; rts.push(performance.now() - t0); }
+            btns.forEach((b, j) => { if (order[j] === right) b.classList.add('is-right'); else if (order[j] === a) b.classList.add('is-wrong'); b.disabled = true; });
+            fx(good);
+            await ctx.wait(good ? 350 : 950);
+            word.textContent = '';
+            await ctx.wait(160);
+          }
+          return {acc: ok / n, rt: median(rts)};
+        },
+      };
+    },
+  },
+
+  olho: {
+    name: 'Olho rápido', dom: 'Velocidade visual',
+    tag: 'Ache os números em ordem antes do tempo acabar.',
+    setup(L) {
+      const side = L <= 2 ? 3 : L <= 7 ? 4 : L <= 15 ? 5 : 6, N = side * side;
+      const mode = (L >= 10 && L % 3 === 0) ? 'alt' : (L >= 5 && L % 2 === 1) ? 'desc' : 'asc';
+      const rounds = N <= 9 ? 3 : N <= 25 ? 2 : 1;
+      const budget = Math.round(N * Math.max(0.75, 2.2 - L * 0.05) * 1000);
+      let labels;
+      if (mode === 'alt') labels = range(0, N).map(i => i % 2 ? String.fromCharCode(65 + (i - 1) / 2) : String(i / 2 + 1));
+      else { labels = range(1, N + 1).map(String); if (mode === 'desc') labels.reverse(); }
+      const first = mode === 'asc' ? 'Toque os números em ordem, do 1 ao ' + N + '.'
+        : mode === 'desc' ? 'Toque os números de trás para frente, do ' + N + ' ao 1.'
+        : 'Alterne número e letra: 1, A, 2, B, 3, C e assim por diante.';
+      return {
+        lines: [first, 'Você tem ' + Math.round(budget / 1000) + ' segundos por rodada.', rounds > 1 ? 'São ' + rounds + ' rodadas.' : 'É uma rodada só.'],
+        async play(ctx, hud) {
+          let accSum = 0, timeSum = 0, foundSum = 0;
+          for (let r = 0; r < rounds; r++) {
+            hud.prog(r, rounds);
+            const placed = shuffle(labels);
+            let k = 0, errs = 0, pickFn = null;
+            const bar = timebar(), msg = h('p', {class: 'hint'});
+            const els = placed.map(l => h('button', {class: 'cell num', onpointerdown: e => { e.preventDefault(); if (pickFn) pickFn(l); }}, l));
+            ctx.stage.replaceChildren(h('div', {class: 'board'}, bar.el, msg, h('div', {class: 'grid g' + side}, els)));
+            const t0 = performance.now(); bar.start(budget);
+            while (k < N) {
+              msg.textContent = L <= 2 ? 'Próximo: ' + labels[k] : 'Rodada ' + (r + 1) + ' de ' + rounds;
+              const rem = budget - (performance.now() - t0);
+              if (rem <= 0) break;
+              const l = await ctx.until(rem, fin => { pickFn = fin; });
+              pickFn = null;
+              if (l == null) break;
+              const cell = els[placed.indexOf(l)];
+              if (l === labels[k]) { cell.classList.add('done'); sfx.tick(); k++; }
+              else if (!cell.classList.contains('done')) { errs++; flash(cell, false); sfx.no(); }
+            }
+            bar.stop();
+            accSum += Math.max(0, (k - 0.5 * errs) / N);
+            if (k) { timeSum += performance.now() - t0; foundSum += k; }
+            msg.textContent = k === N ? 'Completo' : 'O tempo acabou';
+            fx(k === N);
+            await ctx.wait(1000);
+          }
+          return {acc: accSum / rounds, rt: foundSum ? timeSum / foundSum : 0};
+        },
+      };
+    },
+  },
+
+  rastro: {
+    name: 'Rastro', dom: 'Memória de trabalho',
+    tag: 'Lembre onde a luz estava algumas jogadas atrás.',
+    setup(L) {
+      const n = L < 5 ? 1 : L < 13 ? 2 : L < 23 ? 3 : 4;
+      const start = [1, 5, 13, 23][n - 1], span = [4, 8, 10, 8][n - 1];
+      const pos = (L - start) / span;
+      const interval = Math.round(2400 - pos * 700), show = Math.min(1000, interval - 450);
+      const total = 20 + n;
+      const back = n === 1 ? 'da jogada anterior' : 'de ' + n + ' jogadas atrás';
+      return {
+        lines: ['Uma casa acende por vez.', 'Toque IGUAL quando ela acender no mesmo lugar ' + back + '.', 'Se o lugar for diferente, não toque.', 'São ' + total + ' luzes, uma a cada ' + secs(interval) + ' s.'],
+        async play(ctx, hud) {
+          let onMatch = null;
+          const els = range(0, 9).map(() => h('div', {class: 'cell'}));
+          const btn = h('button', {class: 'btn-primary big match', onpointerdown: e => { e.preventDefault(); if (onMatch) onMatch(); }}, 'IGUAL');
+          ctx.stage.replaceChildren(h('div', {class: 'board'},
+            h('p', {class: 'hint'}, 'Mesmo lugar ' + back + '?'), h('div', {class: 'grid g3'}, els), btn));
+          const {seq, tIdx} = nbackSeq(n, total, pos >= 0.5);
+          let hit = 0, miss = 0, fa = 0, cr = 0; const rts = [];
+          await ctx.wait(500);
+          for (let i = 0; i < total; i++) {
+            hud.prog(i, total);
+            const c = els[seq[i]];
+            c.classList.add('on');
+            const t0 = performance.now();
+            ctx.wait(show).then(() => c.classList.remove('on'), () => {});
+            const a = await ctx.until(interval, fin => { onMatch = () => fin(performance.now() - t0); });
+            onMatch = null;
+            if (i >= n) {
+              const isT = tIdx.has(i);
+              if (a != null) { if (isT) { hit++; rts.push(a); flash(btn, true); sfx.tick(); } else { fa++; flash(btn, false); sfx.no(); } }
+              else if (isT) miss++; else cr++;
+            }
+            if (a != null) await ctx.wait(Math.max(0, interval - a));
+          }
+          const tN = hit + miss, nN = fa + cr;
+          return {acc: ((tN ? hit / tN : 1) + (nN ? cr / nN : 1)) / 2, rt: median(rts)};
+        },
+      };
+    },
+  },
+
+  calc: {
+    name: 'Cálculo', dom: 'Raciocínio rápido',
+    tag: 'Contas de cabeça contra o relógio.',
+    setup(L) {
+      const limit = Math.max(4000, 10000 - L * 200), n = 12;
+      return {
+        lines: ['Resolva a conta de cabeça.', 'Toque na resposta certa.', 'São ' + n + ' contas, ' + secs(limit) + ' s para cada.'],
+        play: (ctx, hud) => runMCQ(ctx, hud, n, limit, () => { const q = genCalc(L); return {prompt: q.text, answer: q.answer, options: q.options}; }),
+      };
+    },
+  },
+
+  logica: {
+    name: 'Lógica', dom: 'Raciocínio',
+    tag: 'Descubra a regra escondida na sequência.',
+    setup(L) {
+      const limit = Math.max(12000, 22000 - L * 350), n = 8;
+      return {
+        lines: ['Descubra a regra da sequência de números.', 'Toque no número que vem depois.', 'São ' + n + ' sequências, ' + secs(limit) + ' s para cada.'],
+        play: (ctx, hud) => runMCQ(ctx, hud, n, limit, () => {
+          const q = genLogic(L);
+          return {prompt: h('div', {class: 'seqline'}, q.terms.map(t => h('span', null, t)), h('span', {class: 'q'}, '?')), answer: q.answer, options: q.options};
+        }),
+      };
+    },
+  },
+
+  torre: {
+    name: 'Torre de Hanói', dom: 'Planejamento',
+    tag: 'Leve a torre inteira para o outro pino com o mínimo de movimentos.',
+    setup(L) {
+      const {n, mix, per} = torreCfg(L);
+      const pegs = torreStart(n, mix), min = torreMin(pegs, 2);
+      const limit = clamp(Math.round(min * per), 45, 240) * 1000;
+      return {
+        lines: ['Leve todos os discos para o pino marcado DESTINO.', 'Toque em um pino para levantar o disco de cima. Toque em outro pino para soltar.', 'Um disco maior nunca fica em cima de um menor.', 'Dá para resolver em ' + min + ' movimentos. Você tem ' + fmtLimit(limit) + '.'],
+        async play(ctx, hud) {
+          const ck = clock(ctx, limit), msg = h('p', {class: 'hint num'});
+          const els = pegs.map((p, i) => h('button', {class: 'peg' + (i === 2 ? ' goal' : ''), 'aria-label': 'Pino ' + (i + 1), onpointerdown: e => { e.preventDefault(); ck.tap(i); }}));
+          ctx.stage.replaceChildren(h('div', {class: 'board wide'}, ck.el, msg, h('div', {class: 'hanoi'}, els)));
+          let sel = -1, moves = 0, solved = false;
+          const draw = () => {
+            els.forEach((el, i) => {
+              el.classList.toggle('sel', i === sel);
+              const discs = pegs[i].map(d => h('i', {class: 'disc', style: 'width:' + Math.round(28 + 72 * d / n) + '%;background:' + DISC[d - 1]}));
+              el.replaceChildren(...(i === 2 ? [h('small', null, 'DESTINO')] : []), ...discs);
+            });
+            msg.textContent = 'Movimentos: ' + moves + ' · mínimo ' + min;
+            hud.prog(torreFixos(pegs, 2, n), n);
+          };
+          draw();
+          while (!solved) {
+            const i = await ck.next();
+            if (i == null) break;
+            if (sel < 0) { if (pegs[i].length) { sel = i; sfx.tick(); } }
+            else if (i === sel) sel = -1;
+            else if (torreMove(pegs, sel, i)) { moves++; sel = -1; sfx.tick(); solved = pegs[2].length === n; }
+            else { flash(els[i], false); sfx.no(); sel = -1; }
+            draw();
+          }
+          ck.stop();
+          msg.textContent = solved ? 'Torre pronta em ' + moves + ' movimentos' : 'O tempo acabou';
+          fx(solved);
+          await ctx.wait(1100);
+          return solved
+            ? {acc: Math.min(1, min / moves), rt: 0, unit: 'de eficiência', note: moves === min ? 'Perfeito: ' + min + ' movimentos, o mínimo possível.' : 'Você fez ' + moves + ' movimentos. O mínimo era ' + min + '.'}
+            : {acc: 0.4 * torreFixos(pegs, 2, n) / n, rt: 0, unit: 'concluído', note: 'O tempo acabou antes de a torre ficar pronta.'};
+        },
+      };
+    },
+  },
+
+  pares: {
+    name: 'Pares', dom: 'Memória visual',
+    tag: 'Vire duas cartas por vez e ache todas as iguais.',
+    setup(L) {
+      const {pairs, cols, rows, par, limit, show} = paresCfg(L);
+      return {
+        lines: ['Toque em duas cartas para virar.', 'Se forem iguais, ficam abertas. Se não, viram de volta: guarde onde cada uma está.', 'São ' + pairs + ' pares. Tente achar todos em até ' + par + ' tentativas.', 'Você tem ' + fmtLimit(limit) + '.'],
+        async play(ctx, hud) {
+          const deck = paresDeck(pairs), ck = clock(ctx, limit), msg = h('p', {class: 'hint num'});
+          const els = deck.map((id, i) => {
+            const [s, c] = id.split(':');
+            return h('button', {class: 'pcard', 'aria-label': 'Carta ' + (i + 1), onpointerdown: e => { e.preventDefault(); ck.tap(i); }}, shapeEl(s, TINTS[c]));
+          });
+          ctx.stage.replaceChildren(h('div', {class: 'board wide'}, ck.el, msg,
+            h('div', {class: 'pgrid', style: 'grid-template-columns:repeat(' + cols + ',minmax(0,1fr));width:min(100%,' + Math.round(54 * cols / rows) + 'vh,' + cols * 112 + 'px)'}, els)));
+          let found = 0, turns = 0, first = -1, out = false;
+          const say = () => { msg.textContent = 'Tentativas: ' + turns + ' · pares: ' + found + ' de ' + pairs; hud.prog(found, pairs); };
+          say();
+          while (found < pairs) {
+            const i = await ck.next();
+            if (i == null) { out = true; break; }
+            const el = els[i];
+            if (el.classList.contains('up')) continue;
+            el.classList.add('up'); sfx.tick();
+            if (first < 0) { first = i; continue; }
+            turns++;
+            const a = els[first], same = deck[first] === deck[i];
+            first = -1;
+            if (same) { found++; a.classList.add('ok'); el.classList.add('ok'); sfx.ok(); say(); }
+            else {
+              say(); a.classList.add('bad'); el.classList.add('bad'); sfx.no();
+              await ctx.wait(show);
+              for (const x of [a, el]) x.classList.remove('up', 'bad');
+            }
+          }
+          ck.stop();
+          msg.textContent = out ? 'O tempo acabou' : 'Todos os pares em ' + turns + ' tentativas';
+          fx(!out);
+          await ctx.wait(1100);
+          return out
+            ? {acc: 0.5 * found / pairs, rt: 0, unit: 'concluído', note: 'O tempo acabou com ' + found + ' de ' + pairs + ' pares achados.'}
+            : {acc: Math.min(1, par / turns), rt: 0, unit: 'de eficiência', note: 'Você usou ' + turns + ' tentativas. A meta era ' + par + '.'};
+        },
+      };
+    },
+  },
+
+  desliza: {
+    name: 'Desliza', dom: 'Raciocínio espacial',
+    tag: 'Deslize as peças até os números ficarem em ordem.',
+    setup(L) {
+      const {n, k, mult} = deslizaCfg(L), {st, opt} = deslizaMake(n, k);
+      const N = n * n, par = Math.ceil(opt * mult) + 4, limit = clamp(Math.round(par * 3.2), 60, 270) * 1000;
+      return {
+        lines: ['Toque em uma peça na linha ou na coluna do espaço vazio para ela deslizar.', 'Coloque os números em ordem, de 1 a ' + (N - 1) + ', com o vazio no fim.', 'Tente resolver em até ' + par + ' movimentos.', 'Você tem ' + fmtLimit(limit) + '.'],
+        async play(ctx, hud) {
+          const ck = clock(ctx, limit), msg = h('p', {class: 'hint num'});
+          const els = range(0, N).map(i => h('button', {class: 'cell num', onpointerdown: e => { e.preventDefault(); ck.tap(i); }}));
+          ctx.stage.replaceChildren(h('div', {class: 'board'}, ck.el, msg, h('div', {class: 'grid g' + n}, els)));
+          let moves = 0, solved = false;
+          const fit = () => st.filter((v, i) => v && v === i + 1).length;
+          const draw = () => {
+            els.forEach((el, i) => { el.textContent = st[i] || ''; el.classList.toggle('hole', !st[i]); el.classList.toggle('fit', !!st[i] && st[i] === i + 1); });
+            msg.textContent = 'Movimentos: ' + moves + ' · meta ' + par;
+            hud.prog(fit(), N - 1);
+          };
+          draw();
+          while (!solved) {
+            const i = await ck.next();
+            if (i == null) break;
+            const c = deslizaMove(st, n, i);
+            if (c) { moves += c; sfx.tick(); solved = deslizaOk(st); draw(); }
+          }
+          ck.stop();
+          msg.textContent = solved ? 'Em ordem com ' + moves + ' movimentos' : 'O tempo acabou';
+          fx(solved);
+          await ctx.wait(1100);
+          return solved
+            ? {acc: Math.min(1, par / moves), rt: 0, unit: 'de eficiência', note: 'Você fez ' + moves + ' movimentos. A meta era ' + par + '.'}
+            : {acc: 0.4 * fit() / (N - 1), rt: 0, unit: 'concluído', note: 'O tempo acabou com ' + fit() + ' de ' + (N - 1) + ' peças no lugar.'};
+        },
+      };
+    },
+  },
+
+  sudoku: {
+    name: 'Sudoku', dom: 'Dedução',
+    tag: 'Complete o quadro sem repetir número na linha, na coluna e no bloco.',
+    setup(L) {
+      const {n, bw, bh, blanks: want, per} = sudokuCfg(L), {puz, sol, out: blanks} = sudokuMake(n, bw, bh, want);
+      const limit = clamp(Math.round(blanks * per), 60, 270) * 1000;
+      return {
+        lines: ['Cada linha, cada coluna e cada bloco têm os números de 1 a ' + n + ', sem repetir.', 'Toque em uma casa vazia e depois no número dela.', 'São ' + blanks + ' casas para completar. Número errado conta como erro.', 'Você tem ' + fmtLimit(limit) + '.'],
+        async play(ctx, hud) {
+          const ck = clock(ctx, limit), msg = h('p', {class: 'hint'}), g = puz.slice();
+          const els = g.map((v, i) => {
+            const c = i % n, r = (i / n) | 0;
+            return h('button', {class: 'cell num' + (v ? ' given' : '') + (c && c % bw === 0 ? ' bx' : '') + (r && r % bh === 0 ? ' by' : ''), onpointerdown: e => { e.preventDefault(); ck.tap({cell: i}); }}, v || '');
+          });
+          const pad = range(1, n + 1).map(v => h('button', {class: 'num', onpointerdown: e => { e.preventDefault(); ck.tap({val: v}); }}, v));
+          ctx.stage.replaceChildren(h('div', {class: 'board'}, ck.el, msg,
+            h('div', {class: 'sgrid', style: 'grid-template-columns:repeat(' + n + ',minmax(0,1fr))'}, els), h('div', {class: 'pad'}, pad)));
+          let sel = -1, done = 0, errs = 0;
+          const say = () => { msg.textContent = sel < 0 ? 'Toque em uma casa vazia' : 'Agora toque no número dela'; hud.prog(done, blanks); };
+          say();
+          while (done < blanks) {
+            const a = await ck.next();
+            if (a == null) break;
+            if (a.cell != null) {
+              if (g[a.cell]) continue;
+              if (sel >= 0) els[sel].classList.remove('on');
+              sel = sel === a.cell ? -1 : a.cell;
+              if (sel >= 0) { els[sel].classList.add('on'); sfx.tick(); }
+            } else if (sel >= 0) {
+              const el = els[sel];
+              if (sol[sel] === a.val) { g[sel] = a.val; el.textContent = a.val; el.classList.remove('on'); el.classList.add('filled'); done++; sel = -1; sfx.ok(); }
+              else { errs++; flash(el, false); sfx.no(); }
+            }
+            say();
+          }
+          const full = done === blanks, each = done ? ck.spent() / done : 0;
+          ck.stop();
+          msg.textContent = full ? 'Quadro completo' : 'O tempo acabou';
+          fx(full);
+          await ctx.wait(1100);
+          return full
+            ? {acc: blanks / (blanks + errs), rt: each, note: 'Quadro completo com ' + errTxt(errs) + '.'}
+            : {acc: 0.8 * done / (blanks + errs), rt: each, unit: 'concluído', note: 'O tempo acabou com ' + done + ' de ' + blanks + ' casas e ' + errTxt(errs) + '.'};
+        },
+      };
+    },
+  },
+
+  labirinto: {
+    name: 'Labirinto', dom: 'Planejar o caminho',
+    tag: 'Ache o caminho até a saída sem entrar em beco.',
+    setup(L) {
+      const {n, per} = labCfg(L), open = labMake(n), goal = n * n - 1;
+      const dist = labDist(open, n, goal), short = dist[0];
+      const limit = Math.max(25, Math.round(12 + short * per)) * 1000;
+      return {
+        lines: ['Leve a bolinha laranja até a casa verde.', 'Arraste o dedo pelo caminho, ou toque em uma casa em linha reta.', 'Olhe o caminho inteiro antes de andar: cada passo em beco tira pontos.', 'O caminho certo tem ' + short + ' passos. Você tem ' + fmtLimit(limit) + '.'],
+        async play(ctx, hud) {
+          const ck = clock(ctx, limit), msg = h('p', {class: 'hint num'});
+          const els = open.map((o, i) => h('div', {class: 'mz' + (o & 2 ? '' : ' e') + (o & 4 ? '' : ' s') + (i === goal ? ' goal' : ''), 'data-i': i}));
+          let down = false, me = 0, steps = 0;
+          const hit = e => {
+            const t = document.elementFromPoint(e.clientX, e.clientY);
+            if (t && t.parentNode === grid && t.dataset.i != null) ck.tap(Number(t.dataset.i));
+          };
+          const grid = h('div', {class: 'maze', style: 'grid-template-columns:repeat(' + n + ',minmax(0,1fr))',
+            onpointerdown: e => { e.preventDefault(); down = true; hit(e); },
+            onpointermove: e => { if (down) hit(e); },
+            onpointerup: () => { down = false; }, onpointercancel: () => { down = false; }, onpointerleave: () => { down = false; }}, els);
+          ctx.stage.replaceChildren(h('div', {class: 'board'}, ck.el, msg, grid));
+          els[0].classList.add('me', 'seen');
+          const say = () => { msg.textContent = 'Passos: ' + steps + ' · caminho certo ' + short; hud.prog(Math.max(0, short - dist[me]), short); };
+          say();
+          while (me !== goal) {
+            const t = await ck.next();
+            if (t == null) break;
+            /* anda casa por casa em linha reta até a casa tocada e para na parede */
+            const dx = Math.sign(t % n - me % n), dy = Math.sign(((t / n) | 0) - ((me / n) | 0));
+            if ((dx !== 0) === (dy !== 0)) continue;
+            const d = LAB_DIR.find(x => x[1] === dx && x[2] === dy);
+            let moved = false;
+            while (me !== t && me !== goal && (open[me] & d[0])) {
+              els[me].classList.remove('me'); me += dy * n + dx; els[me].classList.add('me', 'seen'); steps++; moved = true;
+            }
+            if (moved) { sfx.tick(); say(); }
+          }
+          const got = me === goal;
+          ck.stop();
+          msg.textContent = got ? 'Saída alcançada em ' + steps + ' passos' : 'O tempo acabou';
+          fx(got);
+          await ctx.wait(1100);
+          return got
+            ? {acc: Math.min(1, (short + 2) / steps), rt: 0, unit: 'de eficiência', note: steps === short ? 'Caminho perfeito: ' + short + ' passos, sem nenhum beco.' : 'Você deu ' + steps + ' passos. O caminho certo tinha ' + short + '.'}
+            : {acc: 0.4 * Math.max(0, short - dist[me]) / short, rt: 0, unit: 'concluído', note: 'O tempo acabou antes da saída.'};
+        },
+      };
+    },
+  },
+
+  trilha: {
+    name: 'Trilha', dom: 'Atenção alternada',
+    tag: 'Ligue os pontos espalhados na ordem certa, sem se perder.',
+    setup(L) {
+      const {mode, n, per} = trilhaCfg(L), seq = trilhaSeq(mode, n), limit = Math.round(n * per) * 1000;
+      const first = mode === 'num' ? 'Toque os números em ordem, do 1 ao ' + n + '.'
+        : mode === 'alt' ? 'Alterne número e letra: 1, A, 2, B, 3, C e assim por diante.'
+        : 'De trás para frente, alternando número e letra: ' + seq.slice(0, 4).join(', ') + ' e assim por diante.';
+      const help = [1, 2, 9, 10, 19, 20].includes(L);
+      return {
+        lines: [first, 'Os pontos ficam espalhados. Ache o próximo antes de tocar.', 'São ' + n + ' pontos. Toque errado conta como erro.', 'Você tem ' + fmtLimit(limit) + '.'],
+        async play(ctx, hud) {
+          const ck = clock(ctx, limit), msg = h('p', {class: 'hint num'}), pos = trilhaPos(n);
+          const lines = svg('', '0 0 100 100', 'preserveAspectRatio="none" aria-hidden="true"');
+          const els = seq.map((l, k) => h('button', {class: 'dot num', style: 'left:' + pos[k].x.toFixed(1) + '%;top:' + pos[k].y.toFixed(1) + '%', onpointerdown: e => { e.preventDefault(); ck.tap(k); }}, l));
+          ctx.stage.replaceChildren(h('div', {class: 'board wide'}, ck.el, msg, h('div', {class: 'trail'}, lines, shuffle(els))));
+          let k = 0, errs = 0, last = performance.now();
+          const rts = [];
+          while (k < n) {
+            msg.textContent = (help ? 'Próximo: ' + seq[k] + ' · ' : '') + 'Erros: ' + errs;
+            hud.prog(k, n);
+            const t = await ck.next();
+            if (t == null) break;
+            if (t === k) {
+              const now = performance.now();
+              rts.push(now - last); last = now;
+              els[k].classList.add('done'); sfx.tick();
+              if (k) {
+                const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                ln.setAttribute('x1', pos[k - 1].x); ln.setAttribute('y1', pos[k - 1].y); ln.setAttribute('x2', pos[k].x); ln.setAttribute('y2', pos[k].y);
+                lines.appendChild(ln);
+              }
+              k++;
+            } else if (t > k) { errs++; flash(els[t], false); sfx.no(); }
+          }
+          const full = k === n;
+          ck.stop();
+          msg.textContent = full ? 'Trilha completa' : 'O tempo acabou';
+          fx(full);
+          await ctx.wait(1100);
+          return full
+            ? {acc: n / (n + errs), rt: median(rts), note: 'Trilha completa com ' + errTxt(errs) + '.'}
+            : {acc: 0.8 * k / (n + errs), rt: median(rts), unit: 'concluído', note: 'O tempo acabou no ponto ' + k + ' de ' + n + ', com ' + errTxt(errs) + '.'};
+        },
+      };
+    },
+  },
+};
+
+/* =====================================================================
+   5. Rodar um jogo, resultado e treino do dia
+   ===================================================================== */
+async function runOne(id, stepInfo) {
+  const g = GAMES[id], L = lvl(id);
+  const stage = h('div', {class: 'stage'});
+  const prog = h('div', {class: 'g-prog'}, h('i'));
+  const ctx = makeCtx(stage);
+  current = ctx;
+  app.replaceChildren(h('div', {class: 'game'},
+    h('header', {class: 'g-bar'},
+      h('button', {class: 'btn-ghost', onclick: () => ctx.stop()}, 'Sair'),
+      h('div', {class: 'g-title'}, h('strong', null, g.name), 'nível ' + L),
+      stepInfo ? h('div', {class: 'g-step'}, stepInfo) : null),
+    prog, stage));
+  const hud = {prog(i, n) { prog.firstChild.style.width = (n ? 100 * i / n : 0) + '%'; }};
+  try {
+    const s = g.setup(L);
+    await ctx.until(null, fin => {
+      stage.replaceChildren(h('div', {class: 'card'},
+        h('p', {class: 'eyebrow'}, g.dom + ' · nível ' + L + ' de ' + MAXL),
+        h('h2', null, g.name),
+        s.demo || null,
+        h('ul', {class: 'how'}, s.lines.map(t => h('li', null, t))),
+        h('button', {class: 'btn-primary big', onclick: () => { audioInit(); fin(true); }}, 'Começar')));
+    });
+    for (const n of [3, 2, 1]) { stage.replaceChildren(h('div', {class: 'count'}, n)); await ctx.wait(650); }
+    const t0 = performance.now();
+    const r = await s.play(ctx, hud);
+    hud.prog(1, 1);
+    const out = commit(id, L, r, (performance.now() - t0) / 1000);
+    return {ctx, stage, out, r, id};
+  } catch (e) {
+    if (!(e instanceof Abort)) console.error(e);
+    return null;
+  }
+}
+
+async function showResult(res, buttons) {
+  const {ctx, stage, out, r, id} = res, pct = Math.round(out.acc * 100);
+  let line, up = false;
+  if (out.nl > out.L) { line = 'Subiu para o nível ' + out.nl + '.'; up = true; sfx.up(); }
+  else if (out.nl < out.L) line = 'Voltou para o nível ' + out.nl + ' para firmar a base.';
+  else if (out.L >= MAXL && out.acc >= 0.85) line = 'Nível máximo mantido.';
+  else line = 'Continua no nível ' + out.L + '. Com 85% ou mais você sobe.';
+  try {
+    return await ctx.until(null, fin => {
+      stage.replaceChildren(h('div', {class: 'card'},
+        h('p', {class: 'eyebrow'}, GAMES[id].name + ' · nível ' + out.L),
+        h('div', {class: 'res-n num'}, pct + '%', h('small', null, r.unit || 'de acerto')),
+        h('p', {class: 'res-line' + (up ? ' up' : '')}, line),
+        r.note ? h('p', {class: 'note'}, r.note) : null,
+        h('div', {class: 'res-row'},
+          h('span', null, h('b', null, '+' + out.xp), ' XP'),
+          r.rt ? h('span', null, 'Tempo médio: ', h('b', {class: 'num'}, secs(r.rt) + ' s')) : null),
+        h('div', {class: 'actions'}, buttons.map(([k, label], i) =>
+          h('button', {class: i ? 'btn-quiet' : 'btn-primary', onclick: () => fin(k)}, label)))));
+    });
+  } catch (e) { return null; }
+}
+
+async function playFree(id) {
+  for (;;) {
+    const res = await runOne(id);
+    if (!res) break;
+    const act = await showResult(res, [['again', 'Jogar de novo'], ['home', 'Voltar']]);
+    if (act !== 'again') break;
+  }
+  render();
+}
+
+async function playDaily() {
+  for (;;) {
+    const d = day();
+    const left = d.plan.filter(x => !d.p.includes(x));
+    if (!left.length) break;
+    const idx = d.plan.length - left.length + 1;
+    const res = await runOne(left[0], idx + ' de ' + d.plan.length);
+    if (!res) return render();
+    const act = await showResult(res, [['next', left.length === 1 ? 'Ver resumo' : 'Próximo jogo']]);
+    if (act == null) return render();
+  }
+  showSummary();
+}
+
+function todayStats() {
+  const k = dateKey(); let xp = 0, a = 0, n = 0;
+  for (const r of S.hist) if (dateKey(new Date(r.t)) === k) { xp += r.x || 0; a += r.a || 0; n++; }
+  return {xp, acc: n ? Math.round(a / n) : 0, n};
+}
+function showSummary() {
+  current = null;
+  const t = todayStats(), st = streak();
+  app.replaceChildren(h('div', {class: 'game'}, h('div', {class: 'stage'},
+    h('div', {class: 'card'},
+      h('p', {class: 'eyebrow'}, 'Treino de hoje'),
+      h('h2', null, 'Treino concluído.'),
+      h('div', {class: 'res-row'},
+        h('span', null, h('b', {class: 'num'}, '+' + t.xp), ' XP hoje'),
+        h('span', null, h('b', {class: 'num'}, t.acc + '%'), ' de acerto médio'),
+        h('span', null, h('b', {class: 'num'}, st), st === 1 ? ' dia seguido' : ' dias seguidos')),
+      h('p', {class: 'muted'}, 'Volte amanhã para manter a sequência. Quem treina um pouco todo dia evolui mais do que quem treina muito de vez em quando.'),
+      h('div', {class: 'actions'}, h('button', {class: 'btn-primary', onclick: render}, 'Voltar ao início'))))));
+}
+
+/* =====================================================================
+   6. Páginas: treino, evolução e ajustes
+   ===================================================================== */
+const MARK = '<circle cx="9" cy="23" r="5" fill="#ffb03a"/><circle cx="23" cy="9" r="5" fill="#35d6ae"/><path d="M12.5 19.5 19.5 12.5" stroke="#edf1fa" stroke-width="2.4" stroke-linecap="round"/>';
+function header(v) {
+  const link = (hash, id, label) => h('a', {href: hash, 'aria-current': v === id ? 'page' : null}, label);
+  return h('header', {class: 'top'},
+    h('a', {class: 'brand', href: '#treino', 'aria-label': 'Sinapse, início'}, svg(MARK, '0 0 32 32', 'aria-hidden="true"'), h('span', null, 'SINAPSE')),
+    h('nav', {class: 'nav', 'aria-label': 'Seções'}, link('#treino', 'treino', 'Treino'), link('#evolucao', 'evolucao', 'Evolução'), link('#ajustes', 'ajustes', 'Ajustes')),
+    solo() ? null : document.createElement('claude-share'));
+}
+
+/* Endereço próprio: fora do Claude a página vira aplicativo do tablet (ícone, tela cheia, sem internet). */
+let installEvt = null;
+const solo = () => !(window.claude && window.claude.use) && window.top === window.self;
+const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+function soloSetup() {
+  const add = (tag, attrs) => { const el = document.createElement(tag); for (const k in attrs) el.setAttribute(k, attrs[k]); document.head.appendChild(el); };
+  add('link', {rel: 'manifest', href: 'manifest.webmanifest'});
+  add('link', {rel: 'apple-touch-icon', href: 'icon-192.png'});
+  add('meta', {name: 'mobile-web-app-capable', content: 'yes'});
+  add('meta', {name: 'apple-mobile-web-app-capable', content: 'yes'});
+  add('meta', {name: 'apple-mobile-web-app-title', content: 'Sinapse'});
+  add('meta', {name: 'apple-mobile-web-app-status-bar-style', content: 'black'});
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!current && location.hash === '#ajustes') render(); });
+  addEventListener('appinstalled', () => { installEvt = null; if (!current) render(); });
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* segue sem o pedido */ }
+  const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || local)) return;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  /* Na primeira visita as letras chegam antes de o aparelho começar a guardar: pede de novo, para ficarem guardadas. */
+  const warm = () => {
+    const link = document.querySelector('link[rel="stylesheet"][href^="https://fonts.googleapis.com/"]');
+    if (!link) return;
+    fetch(link.href, {mode: 'cors'}).then(r => r.text()).then(css => {
+      const seen = new Set();
+      for (const block of css.split('@font-face')) {
+        if (block.indexOf('U+0000-00FF') < 0) continue;
+        const m = block.match(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/);
+        if (m && !seen.has(m[1])) { seen.add(m[1]); fetch(m[1], {mode: 'cors'}).catch(() => {}); }
+      }
+    }).catch(() => {});
+  };
+  navigator.serviceWorker.ready.then(() => {
+    if (navigator.serviceWorker.controller) warm();
+    else navigator.serviceWorker.addEventListener('controllerchange', warm, {once: true});
+  }).catch(() => {});
+}
+function installRow() {
+  if (!solo() || standalone()) return null;
+  const btn = installEvt ? h('button', {class: 'btn-primary', onclick: async () => {
+    const e = installEvt; installEvt = null; e.prompt();
+    try { await e.userChoice; } catch (x) { /* fechou sem escolher */ }
+    render();
+  }}, 'Instalar') : null;
+  return h('div', {class: 'row'},
+    h('div', null, h('h3', null, 'Abrir com um toque'),
+      h('p', null, installEvt ? 'Coloca o Sinapse na tela inicial, como um aplicativo, em tela cheia.' : 'No menu do navegador, toque em "Adicionar à tela inicial". No iPad, use o botão Compartilhar do Safari.')),
+    btn);
+}
+const meter = (v, max) => h('div', {class: 'meter'}, h('i', {style: 'width:' + clamp(100 * v / max, 0, 100) + '%'}));
+const WEEK = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const MONTH = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+function viewHome() {
+  const d = day(), now = new Date();
+  const done = d.plan.filter(x => d.p.includes(x)).length, total = d.plan.length, left = total - done;
+  const nextId = d.plan.find(x => !d.p.includes(x));
+  const title = left === 0 ? 'Treino de hoje feito.' : done === 0 ? total + ' jogos. Uns 15 minutos.' : left === 1 ? 'Falta 1 jogo.' : 'Faltam ' + left + ' jogos.';
+  const g = geral(S.xp), st = streak();
+  return h('div', {class: 'wrap'},
+    h('section', {class: 'today'},
+      h('div', {class: 'panel today-main'},
+        h('p', {class: 'eyebrow'}, 'Treino de hoje · ' + WEEK[now.getDay()] + ', ' + now.getDate() + ' ' + MONTH[now.getMonth()]),
+        h('h1', null, title),
+        h('div', {class: 'track'}, d.plan.map((id, i) => {
+          const ok = d.p.includes(id);
+          return h('div', {class: 'node' + (ok ? ' done' : id === nextId ? ' next' : '')},
+            h('i', null, ok ? '✓' : i + 1), h('b', null, GAMES[id].name), h('span', null, 'nível ' + lvl(id)));
+        })),
+        h('div', {class: 'today-foot'},
+          left ? h('button', {class: 'btn-primary big', onclick: () => { audioInit(); playDaily(); }}, done ? 'Continuar treino' : 'Começar treino') : null,
+          h('p', null, left ? 'Os jogos mudam a cada dia. O nível de cada um sobe conforme o seu acerto.' : 'Volte amanhã para manter a sequência. Quer mais? Escolha um jogo abaixo.'))),
+      h('aside', {class: 'panel status'},
+        h('div', null,
+          h('p', {class: 'eyebrow'}, 'Nível geral'),
+          h('div', {class: 'big-n num'}, g.n)),
+        h('div', null, meter(g.cur, g.need), h('small', {class: 'num'}, g.cur + ' de ' + g.need + ' XP para o nível ' + (g.n + 1))),
+        h('div', {class: 'streak'}, h('strong', {class: 'num'}, st), h('span', {class: 'muted'}, st === 1 ? 'dia seguido de treino' : 'dias seguidos de treino')))),
+    h('section', null,
+      h('div', {class: 'sec-head', style: 'margin-bottom:16px'}, h('h2', null, 'Jogos'), h('span', {class: 'muted'}, 'Treino livre, quantas vezes quiser')),
+      h('div', {class: 'games'}, ORDER.map(id => {
+        const gm = GAMES[id], last = lastOf(id);
+        return h('button', {class: 'gcard', onclick: () => { audioInit(); playFree(id); }},
+          h('span', {class: 'eyebrow'}, gm.dom), h('h3', null, gm.name), h('p', null, gm.tag),
+          h('footer', null, h('b', {class: 'num'}, 'Nível ' + lvl(id)), meter(lvl(id), MAXL), h('small', {class: 'num'}, last ? 'último ' + last.a + '%' : 'novo')));
+      }))));
+}
+function lastOf(id) { for (let i = S.hist.length - 1; i >= 0; i--) if (S.hist[i].g === id) return S.hist[i]; return null; }
+
+function spark(id) {
+  const pts = S.hist.filter(r => r.g === id).slice(-12).map(r => clamp(Number(r.a) || 0, 0, 100));
+  const W = 120, H = 36, y = v => (H - 4 - (v / 100) * (H - 8)).toFixed(1);
+  let inner = '<path d="M0 ' + y(85) + 'H' + W + '" stroke="#2b3a5c" stroke-width="1" stroke-dasharray="3 3"/>';
+  if (pts.length === 1) inner += '<circle cx="' + (W - 4) + '" cy="' + y(pts[0]) + '" r="3" fill="#ffb03a"/>';
+  else if (pts.length > 1) {
+    const x = i => (4 + i * (W - 8) / (pts.length - 1)).toFixed(1);
+    inner += '<polyline fill="none" stroke="#ffb03a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' + pts.map((v, i) => x(i) + ',' + y(v)).join(' ') + '"/>';
+    inner += '<circle cx="' + x(pts.length - 1) + '" cy="' + y(pts[pts.length - 1]) + '" r="3" fill="#ffb03a"/>';
+  }
+  return svg(inner, '0 0 ' + W + ' ' + H, 'role="img" aria-label="acerto nas últimas jogadas"');
+}
+function fmtTime(s) {
+  const m = Math.round(s / 60);
+  return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
+}
+function viewProg() {
+  const g = geral(S.xp);
+  const keys = Object.keys(S.days).filter(k => (S.days[k].n || 0) > 0);
+  const totalS = keys.reduce((a, k) => a + (S.days[k].s || 0), 0);
+  const plays = ORDER.reduce((a, id) => a + ((S.games[id] && S.games[id].plays) || 0), 0);
+  const days = [];
+  for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const e = S.days[dateKey(d)] || {}; days.push({d, min: e.s ? Math.max(1, Math.round(e.s / 60)) : 0, ok: !!e.ok}); }
+  const max = Math.max(10, ...days.map(x => x.min));
+  return h('div', {class: 'wrap'},
+    h('section', {class: 'tiles'},
+      h('div', {class: 'tile'}, h('strong', {class: 'num'}, g.n), h('span', null, 'nível geral')),
+      h('div', {class: 'tile'}, h('strong', {class: 'num'}, streak()), h('span', null, 'dias seguidos')),
+      h('div', {class: 'tile'}, h('strong', {class: 'num'}, keys.length), h('span', null, 'dias com treino')),
+      h('div', {class: 'tile'}, h('strong', {class: 'num'}, fmtTime(totalS)), h('span', null, 'tempo jogando')),
+      h('div', {class: 'tile'}, h('strong', {class: 'num'}, plays), h('span', null, 'jogos feitos'))),
+    h('section', {class: 'panel'},
+      h('div', {class: 'sec-head'}, h('h2', null, 'Últimos 14 dias'), h('span', {class: 'muted'}, 'minutos de treino por dia')),
+      h('div', {class: 'chart'}, days.map(x =>
+        h('div', {class: 'bar' + (x.ok ? ' ok' : x.min ? ' some' : '')},
+          h('em', {class: 'num'}, x.min || ''), h('i', {style: 'height:' + (x.min ? Math.max(4, 100 * x.min / max) : 0) + '%'}), h('small', {class: 'num'}, x.d.getDate())))),
+      h('div', {class: 'legend', style: 'margin-top:14px'},
+        h('span', null, h('i', {style: 'background:var(--accent)'}), 'treino do dia completo'),
+        h('span', null, h('i', {style: 'background:var(--muted)'}), 'treinou, mas não completou'))),
+    h('section', {class: 'panel'},
+      h('div', {class: 'sec-head', style: 'margin-bottom:8px'}, h('h2', null, 'Por habilidade'), h('span', {class: 'muted'}, 'nível de 1 a ' + MAXL + ' e acerto nas últimas 12 jogadas')),
+      ORDER.map(id => {
+        const last = lastOf(id);
+        return h('div', {class: 'skill'},
+          h('div', null, h('h3', null, GAMES[id].name), h('span', {class: 'muted'}, GAMES[id].dom)),
+          h('div', {class: 'lv'}, h('b', {class: 'num'}, 'Nível ' + lvl(id)), meter(lvl(id), MAXL)),
+          spark(id),
+          h('div', {class: 'last num'}, last ? last.a + '%' : '–'));
+      }),
+      h('p', {class: 'note', style: 'margin-top:16px'}, 'Como ler: o nível sobe com 85% de acerto ou mais, fica igual entre 60% e 84% e desce abaixo de 60%. A linha tracejada marca os 85%. Assim cada jogo fica sempre no limite do que dá para fazer, sem ficar fácil nem impossível.')));
+}
+
+let askReset = false;
+function viewCfg() {
+  const som = h('button', {class: 'switch', role: 'switch', id: 'cfg-som', 'aria-checked': String(!!S.cfg.som), 'aria-label': 'Som', onclick: () => {
+    S.cfg.som = !S.cfg.som; save(); som.setAttribute('aria-checked', String(S.cfg.som)); if (S.cfg.som) { audioInit(); sfx.ok(); }
+  }});
+  const resetRow = askReset
+    ? h('div', {class: 'actions'},
+        h('button', {class: 'btn-danger', onclick: () => { askReset = false; const t = Date.now(); S = blank(); S.reset = t; save(); render(); }}, 'Sim, apagar tudo'),
+        h('button', {class: 'btn-quiet', onclick: () => { askReset = false; render(); }}, 'Cancelar'))
+    : h('button', {class: 'btn-danger', onclick: () => { askReset = true; render(); }}, 'Apagar progresso');
+  return h('div', {class: 'wrap'},
+    h('section', {class: 'panel rows'},
+      h('div', {class: 'row'}, h('div', null, h('h3', null, 'Som'), h('p', null, 'Um toque curto no acerto e no erro. Pode desligar se incomodar.')), som),
+      h('div', {class: 'row'}, h('div', null, h('h3', null, 'Onde o progresso fica'), h('p', {id: 'cloud-text'}, CLOUD_TEXT[cloud.status] || CLOUD_TEXT.local))),
+      h('div', {class: 'row'}, h('div', null, h('h3', null, 'Recomeçar do zero'), h('p', null, askReset ? (solo() ? 'Isso apaga níveis, XP e histórico deste aparelho. Não dá para desfazer.' : 'Isso apaga níveis, XP e histórico em todos os aparelhos desta conta. Não dá para desfazer.') : 'Apaga níveis, XP e histórico.')), resetRow),
+      installRow()),
+    h('section', {class: 'panel'},
+      h('div', {class: 'sec-head', style: 'margin-bottom:12px'}, h('h2', null, 'Como o treino funciona')),
+      h('p', {class: 'note'}, 'São treze jogos, cada um puxa uma habilidade: atenção, freio do impulso, memória, velocidade, flexibilidade, planejamento e raciocínio. Entre eles estão clássicos como a Torre de Hanói, o jogo da memória, o sudoku e o labirinto. O treino do dia escolhe cinco deles, começando pelos que estão há mais tempo sem jogar.'),
+      h('p', {class: 'note', style: 'margin-top:10px'}, 'O melhor resultado vem de treinar um pouco todo dia, por 10 a 15 minutos, em um lugar calmo. Errar faz parte: o jogo se ajusta sozinho para ficar no ponto certo de dificuldade.')));
+}
+
+function render() {
+  if (current) { const c = current; current = null; c.stop(); }
+  const v = ({'#evolucao': 'evolucao', '#ajustes': 'ajustes'})[location.hash] || 'treino';
+  app.replaceChildren(header(v), h('main', {class: 'page'}, v === 'treino' ? viewHome() : v === 'evolucao' ? viewProg() : viewCfg()));
+}
+
+/* =====================================================================
+   7. Início
+   ===================================================================== */
+function start() {
+  app = document.getElementById('app');
+  S = loadLocal();
+  if (solo()) soloSetup();
+  render();
+  addEventListener('hashchange', () => { askReset = false; render(); });
+  onRemote = () => { if (!current) render(); };
+  cloud.onchange = () => { const el = document.getElementById('cloud-text'); if (el) el.textContent = CLOUD_TEXT[cloud.status] || CLOUD_TEXT.local; };
+  cloud.init();
+  const hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(() => ({hash: location.hash}));
+}
+if (typeof document !== 'undefined') {
+  const hot = window.claude && window.claude.hot;
+  if (hot && hot.ready) hot.ready(() => start()); else start();
+}
+</script>
+</body>
+</html>
