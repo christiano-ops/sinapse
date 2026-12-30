@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0e1524">
 <meta name="robots" content="noindex">
 <title>Sinapse treino mental</title>
-<meta name="claude:search" content="Sinapse é um aplicativo de treino mental em português, feito para tablet. A pessoa joga treze jogos curtos de atenção, memória, velocidade, controle, planejamento e raciocínio, entre eles clássicos como Torre de Hanói, jogo da memória, quebra-cabeça de deslizar, sudoku, labirinto e trilha, com trinta níveis que sobem conforme o acerto. Tem treino do dia com cinco jogos, pontos de experiência, sequência de dias e uma tela de evolução com gráficos. Visual escuro em azul noite com destaque âmbar. Também chamado de treino cognitivo ou brain training.">
+<meta name="claude:search" content="Sinapse é um aplicativo de treino mental em português, feito para tablet. A pessoa joga treze jogos curtos de atenção, memória, velocidade, controle, planejamento e raciocínio, entre eles clássicos como Torre de Hanói, jogo da memória, quebra-cabeça de deslizar, sudoku, labirinto e trilha, com trinta níveis que sobem conforme o acerto. A pessoa entra só com o nome, sem senha, e cada uma tem a sua jornada de evolução em sete etapas. O treino é contínuo, sem limite de rodadas, com pontos de experiência, sequência de dias e uma tela de evolução com gráficos. A tela de entrada mostra uma rede de neurônios animada. Visual escuro em azul noite com destaque âmbar. Também chamado de treino cognitivo ou brain training.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
@@ -288,14 +288,80 @@ a{color:inherit;text-decoration:none}
 .switch[aria-checked="true"]{background:var(--good)}
 .switch[aria-checked="true"]::after{left:33px}
 
+/* ---------- entrada ---------- */
+.gate{position:relative;height:100%;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#17233f 0%,var(--bg) 62%)}
+.gate canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gate-in{position:relative;height:100%;overflow-y:auto;display:flex;padding:24px 20px 32px}
+.gate-box{margin:auto;width:100%;max-width:860px;display:flex;flex-direction:column;align-items:center;gap:clamp(24px,5vh,44px)}
+.hero{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.hero svg{width:clamp(60px,11vw,92px);height:auto}
+.hero h1{font:700 clamp(36px,9vw,80px)/1 var(--font-display);letter-spacing:.1em;margin-right:-.1em;text-shadow:0 2px 28px var(--bg)}
+.hero p{font-size:clamp(17px,2.3vw,21px);color:var(--muted);max-width:36ch;text-shadow:0 1px 14px var(--bg),0 0 4px var(--bg)}
+.who-sec{width:100%;display:flex;flex-direction:column;align-items:center;gap:16px}
+.who-sec h2{font:700 clamp(18px,2.6vw,22px)/1.2 var(--font-display);text-shadow:0 2px 18px var(--bg)}
+.people{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;width:100%}
+.wcard{
+  flex:1 1 240px;max-width:330px;min-height:92px;display:flex;align-items:center;gap:14px;text-align:left;
+  padding:16px 18px;border-radius:var(--r);background:rgba(23,32,53,.92);border:1px solid var(--line);
+}
+.wcard:active{background:var(--raise)}
+.wcard b{display:block;font:700 19px/1.2 var(--font-body);overflow-wrap:anywhere}
+.wcard small{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+.wcard.new{border-style:dashed;background:rgba(14,21,36,.82)}
+.ava{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;color:#0e1524;font:700 22px/1 var(--font-display)}
+.ava.sm{width:34px;height:34px;font-size:14px}
+.ava.plus{background:transparent;border:2px dashed var(--line);color:var(--muted)}
+.namebox{width:100%;max-width:460px;background:rgba(23,32,53,.95);border:1px solid var(--line);border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:14px}
+.namebox label{font:700 clamp(20px,3vw,26px)/1.2 var(--font-display)}
+.field{
+  width:100%;font:600 22px/1.2 var(--font-body);color:var(--text);background:var(--bg);
+  border:2px solid var(--line);border-radius:14px;padding:16px 18px;min-height:60px;
+  -webkit-user-select:text;user-select:text;
+}
+.field:focus{outline:none;border-color:var(--accent)}
+.field::placeholder{color:var(--muted);opacity:.7}
+.field.sm{font-size:18px;min-height:56px;padding:12px 16px;width:240px;flex:0 1 240px}
+.err{color:var(--bad);font-weight:600;min-height:1.45em}
+.row .err{min-height:0}
+.gate-foot{color:var(--muted);font-size:15px;text-align:center;max-width:52ch;text-shadow:0 1px 12px var(--bg),0 0 4px var(--bg)}
+.who{display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:999px;border:1px solid var(--line);font-weight:600;max-width:190px;min-height:46px}
+.who span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- jornada e treino contínuo ---------- */
+.nextup{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.nextup > div{flex:1;min-width:180px}
+.nextup b{display:block;font:700 20px/1.2 var(--font-display);margin:6px 0 4px}
+.nextup small{color:var(--muted);font-size:14px}
+.todayrow{display:flex;gap:8px 22px;flex-wrap:wrap;color:var(--muted)}
+.todayrow b{color:var(--text)}
+.stage-name{font:700 clamp(22px,3vw,28px)/1.15 var(--font-display);color:var(--accent);margin:8px 0 4px}
+.lvline{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px}
+.lvline b{font:700 20px/1 var(--font-display)}
+.status .meter{margin-bottom:8px}
+.track.j7{grid-template-columns:repeat(7,minmax(0,1fr))}
+.track.j7::before{left:7%;right:7%}
+.track.j7 .node b{font-size:14px}
+.node.next i{box-shadow:0 0 0 5px rgba(255,176,58,.16)}
+.res-j{width:100%;display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.res-j > div:first-child{display:flex;justify-content:space-between;gap:12px;font-weight:600}
+.res-j .meter{background:var(--surface)}
+.res-j .meter i{transition:width .7s ease-out}
+.res-j small{color:var(--muted);font-size:14px}
+
 @media (max-width:760px){
   .today{grid-template-columns:1fr}
+  .track.j7{grid-template-columns:1fr;gap:12px}
+  .track.j7::before{display:none}
+  .track.j7 .node{flex-direction:row;text-align:left;gap:12px}
+  .track.j7 .node span{margin-left:auto}
   .skill{grid-template-columns:1fr 1fr}
   .skill .last{text-align:left}
 }
 @media (max-width:540px){
   .top{gap:10px;padding:10px 16px}
   .brand span{display:none}
+  .who{padding:5px}
+  .who span:last-child{display:none}
   .nav a{padding:10px 12px}
   .track{grid-template-columns:1fr;gap:12px}
   .track::before{display:none}
@@ -304,7 +370,7 @@ a{color:inherit;text-decoration:none}
   .card{padding:24px}
 }
 @media (prefers-reduced-motion:reduce){
-  .g-prog i,.switch::after{transition:none}
+  .g-prog i,.switch::after,.res-j .meter i{transition:none}
 }
 </style>
 </head>
@@ -410,6 +476,64 @@ function nextLevel(L, acc) {
   if (acc >= 0.85 && L < MAXL) return L + 1;
   if (acc < 0.6 && L > 1) return L - 1;
   return L;
+}
+/* Dias seguidos: conta o dia em que a pessoa fez pelo menos uma rodada. */
+function streakOf(days, now) {
+  const d = now ? new Date(now) : new Date();
+  const on = () => { const e = days && days[dateKey(d)]; return !!(e && (e.n || 0) > 0); };
+  if (!on()) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (on()) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+/* Próximo jogo do treino contínuo: o que está há mais tempo sem jogar, nunca o que acabou de sair. */
+function proximo(games, order, skip) {
+  const c = order.filter(id => id !== skip).map((id, i) => ({id, i, t: (games[id] && games[id].t) || 0}));
+  c.sort((a, b) => a.t - b.t || a.i - b.i);
+  return c.length ? c[0].id : order[0];
+}
+/* Jornada: sete etapas, pelo nível geral. Depois da última o nível continua subindo, sem teto. */
+const ETAPAS = [
+  {de: 1, nome: 'Faísca', txt: 'O começo de tudo.'},
+  {de: 2, nome: 'Conexão', txt: 'As primeiras ligações.'},
+  {de: 4, nome: 'Circuito', txt: 'O treino pega ritmo.'},
+  {de: 7, nome: 'Rede', txt: 'Várias habilidades juntas.'},
+  {de: 11, nome: 'Constelação', txt: 'Treino firme e variado.'},
+  {de: 16, nome: 'Sintonia', txt: 'Tudo no mesmo compasso.'},
+  {de: 22, nome: 'Mente brilhante', txt: 'O topo da jornada.'},
+];
+function etapa(n) {
+  let i = 0;
+  while (i + 1 < ETAPAS.length && n >= ETAPAS[i + 1].de) i++;
+  return {i, nome: ETAPAS[i].nome, txt: ETAPAS[i].txt, de: ETAPAS[i].de, prox: ETAPAS[i + 1] || null};
+}
+/* Pessoas deste aparelho: só o nome, sem senha. */
+const PKEY = 'sinapse.perfis', PMAX = 8, NOME_MAX = 20;
+const TONS = ['#ffb03a', '#35d6ae', '#7db4ff', '#ff8fb0', '#c7a0ff', '#ffd66b', '#7fe3ff', '#ffa27a'];
+function limpaNome(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, NOME_MAX).trim(); }
+const chave = s => limpaNome(s).toLocaleLowerCase('pt-BR');
+function normPerfis(p) {
+  const out = {v: 1, lista: []};
+  if (!p || typeof p !== 'object' || !Array.isArray(p.lista)) return out;
+  const ids = new Set();
+  for (const x of p.lista) {
+    if (!x || typeof x !== 'object') continue;
+    const id = String(x.id || ''), nome = limpaNome(x.nome);
+    if (!/^[a-z0-9]{4,16}$/.test(id) || !nome || ids.has(id) || out.lista.length >= PMAX) continue;
+    ids.add(id);
+    out.lista.push({id, nome, cor: TONS.includes(x.cor) ? x.cor : TONS[out.lista.length % TONS.length], criado: Number(x.criado) || 0});
+  }
+  return out;
+}
+function novoPerfil(P, nome, now) {
+  nome = limpaNome(nome); now = now || Date.now();
+  if (!nome) return {erro: 'Escreva o seu nome para entrar.'};
+  if (P.lista.some(x => chave(x.nome) === chave(nome))) return {erro: 'Já existe alguém com esse nome aqui. Toque no nome na lista ou escolha outro.'};
+  if (P.lista.length >= PMAX) return {erro: 'Este aparelho já tem ' + PMAX + ' pessoas.'};
+  let id;
+  do { id = 'p' + now.toString(36) + rnd(0, 1295).toString(36); } while (P.lista.some(x => x.id === id));
+  const usados = P.lista.map(x => x.cor);
+  return {perfil: {id, nome, cor: TONS.find(c => !usados.includes(c)) || TONS[P.lista.length % TONS.length], criado: now}};
 }
 
 function distract(ans) {
@@ -704,13 +828,65 @@ function trilhaPos(count) {
    2. Estado e gravação
    ===================================================================== */
 let S = blank();
-function loadLocal() {
-  try { return norm(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return blank(); }
+let P = {v: 1, lista: []}, me = null, entered = false;
+/* No endereço próprio cabem várias pessoas no mesmo aparelho, cada uma com a sua chave.
+   No link do Claude o progresso é da conta: uma pessoa só, com o nome guardado junto do progresso. */
+const multi = () => typeof window !== 'undefined' && solo();
+const keyFor = p => multi() ? (p ? KEY + '.' + p.id : null) : KEY;
+function readState(k) {
+  try { return norm(JSON.parse(localStorage.getItem(k))); } catch (e) { return blank(); }
 }
+function loadLocal() { const k = keyFor(me); return k ? readState(k) : blank(); }
 function saveLocal() {
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* sem armazenamento: segue em memória */ }
+  const k = keyFor(me);
+  if (!k) return;
+  try { localStorage.setItem(k, JSON.stringify(S)); } catch (e) { /* sem armazenamento: segue em memória */ }
 }
 function save() { S.up = Date.now(); saveLocal(); cloud.push(); }
+function loadPerfis() {
+  try { return normPerfis(JSON.parse(localStorage.getItem(PKEY))); } catch (e) { return normPerfis(null); }
+}
+function savePerfis() {
+  try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch (e) { /* sem armazenamento: segue em memória */ }
+}
+function pessoas() {
+  if (multi()) return P.lista;
+  const nome = limpaNome(S.cfg.nome);
+  return nome ? [{id: 'conta', nome, cor: TONS[0], criado: 0}] : [];
+}
+function criarPessoa(nome) {
+  if (!multi()) {
+    nome = limpaNome(nome);
+    if (!nome) return {erro: 'Escreva o seu nome para entrar.'};
+    S.cfg.nome = nome;
+    /* antes da primeira leitura da conta, guarda só aqui: assim o progresso da conta continua valendo mais */
+    if (cloud.ref && !cloud.ready) saveLocal(); else save();
+    return {perfil: pessoas()[0]};
+  }
+  const r = novoPerfil(P, nome);
+  if (r.erro) return r;
+  const first = !P.lista.length, nk = KEY + '.' + r.perfil.id;
+  let old = null;
+  /* O progresso que já estava neste aparelho, de antes de existirem nomes, fica com a primeira pessoa. */
+  if (first) { try { old = localStorage.getItem(KEY); if (old) localStorage.setItem(nk, old); } catch (e) { old = null; } }
+  P.lista.push(r.perfil); savePerfis();
+  if (old) { try { if (localStorage.getItem(nk) === old && loadPerfis().lista.some(x => x.id === r.perfil.id)) localStorage.removeItem(KEY); } catch (e) { /* fica a cópia antiga, sem prejuízo */ } }
+  return r;
+}
+function renomear(nome) {
+  nome = limpaNome(nome);
+  if (!nome) return 'Escreva um nome.';
+  if (!multi()) { S.cfg.nome = nome; save(); me = pessoas()[0]; return ''; }
+  if (P.lista.some(x => x !== me && chave(x.nome) === chave(nome))) return 'Já existe alguém com esse nome aqui.';
+  me.nome = nome; savePerfis();
+  return '';
+}
+function removerPessoa() {
+  if (!multi() || !me) return;
+  const k = keyFor(me);
+  P.lista = P.lista.filter(x => x !== me); savePerfis();
+  try { localStorage.removeItem(k); } catch (e) { /* nada a apagar */ }
+}
 
 const cloud = {
   ref: null, ready: false, status: 'local', writing: false, dirty: false, onchange: null, sent: '', echo: 0,
@@ -732,6 +908,7 @@ const cloud = {
         const remote = snap.exists ? norm(clone(snap.data())) : null;
         if (!remote) { if (S.hist.length) this.push(); else this.set('nuvem'); return; }
         const m = merge(S, remote);
+        if (!limpaNome(m.cfg.nome) && limpaNome(S.cfg.nome)) m.cfg.nome = limpaNome(S.cfg.nome);
         const mine = sig(m) !== sig(S), theirs = sig(m) !== sig(remote);
         if (mine) { S = m; saveLocal(); if (typeof onRemote === 'function') onRemote(); }
         /* trava: nunca regrava o mesmo conteúdo mais de duas vezes seguidas em resposta à nuvem */
@@ -765,31 +942,20 @@ const CLOUD_TEXT = {
 const ORDER = ['foco', 'torre', 'seq', 'pares', 'cores', 'desliza', 'olho', 'sudoku', 'rastro', 'labirinto', 'calc', 'trilha', 'logica'];
 const lvl = id => clamp((S.games[id] && S.games[id].lvl) || 1, 1, MAXL);
 
-function pickPlan() {
-  return ORDER.map((id, i) => ({id, i, t: (S.games[id] && S.games[id].t) || 0}))
-    .sort((a, b) => a.t - b.t || a.i - b.i).slice(0, 5)
-    .sort((a, b) => a.i - b.i).map(x => x.id);
-}
+/* O dia guarda só quantas rodadas e quantos segundos. Não há meta nem limite por dia. */
 function day() {
   const k = dateKey();
   let d = S.days[k];
-  if (!d) d = S.days[k] = {n: 0, s: 0, ok: false, p: [], plan: pickPlan()};
-  if (!Array.isArray(d.plan) || !d.plan.length) d.plan = pickPlan();
-  if (!Array.isArray(d.p)) d.p = [];
-  d.plan = d.plan.filter(id => ORDER.includes(id));
+  if (!d) d = S.days[k] = {n: 0, s: 0};
+  d.n = Number(d.n) || 0; d.s = Number(d.s) || 0;
   return d;
 }
-function streak() {
-  let n = 0; const d = new Date();
-  if (!(S.days[dateKey(d)] && S.days[dateKey(d)].ok)) d.setDate(d.getDate() - 1);
-  while (S.days[dateKey(d)] && S.days[dateKey(d)].ok) { n++; d.setDate(d.getDate() - 1); }
-  return n;
-}
+const streak = () => streakOf(S.days);
 function commit(id, L, r, secs) {
   const acc = clamp(Number(r.acc) || 0, 0, 1);
   const nl = nextLevel(L, acc);
   const xp = Math.round(acc * 60 + L * 4 + (nl > L ? 20 : 0));
-  const t = Date.now();
+  const t = Date.now(), g0 = geral(S.xp);
   const g = S.games[id] || (S.games[id] = {lvl: 1, best: 1, plays: 0, t: 0});
   g.lvl = nl; g.best = Math.max(g.best || 1, nl); g.plays = (g.plays || 0) + 1; g.t = t;
   S.hist.push({t, g: id, l: L, a: Math.round(acc * 100), r: Math.round(r.rt || 0), x: xp});
@@ -797,10 +963,8 @@ function commit(id, L, r, secs) {
   S.xp += xp;
   const d = day();
   d.n++; d.s += Math.round(secs);
-  if (d.plan.includes(id) && !d.p.includes(id)) d.p.push(id);
-  d.ok = d.plan.every(x => d.p.includes(x));
   save();
-  return {acc, L, nl, xp};
+  return {acc, L, nl, xp, g0, g1: geral(S.xp)};
 }
 
 /* =====================================================================
@@ -1564,6 +1728,9 @@ async function showResult(res, buttons) {
   else if (out.nl < out.L) line = 'Voltou para o nível ' + out.nl + ' para firmar a base.';
   else if (out.L >= MAXL && out.acc >= 0.85) line = 'Nível máximo mantido.';
   else line = 'Continua no nível ' + out.L + '. Com 85% ou mais você sobe.';
+  if (!up && out.g1.n > out.g0.n) sfx.up();
+  const e0 = etapa(out.g0.n), e1 = etapa(out.g1.n);
+  const jl = e1.i > e0.i ? 'Nova etapa da jornada: ' + e1.nome + '.' : out.g1.n > out.g0.n ? 'Nível geral ' + out.g1.n + ' na jornada.' : null;
   try {
     return await ctx.until(null, fin => {
       stage.replaceChildren(h('div', {class: 'card'},
@@ -1574,34 +1741,38 @@ async function showResult(res, buttons) {
         h('div', {class: 'res-row'},
           h('span', null, h('b', null, '+' + out.xp), ' XP'),
           r.rt ? h('span', null, 'Tempo médio: ', h('b', {class: 'num'}, secs(r.rt) + ' s')) : null),
+        jl ? h('p', {class: 'res-line up'}, jl) : null,
+        journeyBox(out.g1, out.g0),
         h('div', {class: 'actions'}, buttons.map(([k, label], i) =>
           h('button', {class: i ? 'btn-quiet' : 'btn-primary', onclick: () => fin(k)}, label)))));
     });
   } catch (e) { return null; }
 }
-
-async function playFree(id) {
-  for (;;) {
-    const res = await runOne(id);
-    if (!res) break;
-    const act = await showResult(res, [['again', 'Jogar de novo'], ['home', 'Voltar']]);
-    if (act !== 'again') break;
-  }
-  render();
+/* Barra da jornada. Com "from", a barra anda do ponto anterior até o de agora. */
+function journeyBox(g, from) {
+  const e = etapa(g.n), to = clamp(100 * g.cur / g.need, 0, 100);
+  const start = !from ? to : from.n < g.n ? 0 : clamp(100 * from.cur / from.need, 0, 100);
+  const bar = h('i', {style: 'width:' + start + '%'});
+  if (start !== to) setTimeout(() => { bar.style.width = to + '%'; }, 80);
+  return h('div', {class: 'res-j'},
+    h('div', null, h('span', null, 'Jornada · ' + e.nome), h('span', {class: 'num'}, 'nível ' + g.n)),
+    h('div', {class: 'meter'}, bar),
+    h('small', {class: 'num'}, 'Faltam ' + (g.need - g.cur) + ' XP para o nível ' + (g.n + 1) + '.'));
 }
 
-async function playDaily() {
+/* Treino contínuo: uma rodada atrás da outra, sem limite. Só para quando a pessoa quiser. */
+async function train(first) {
+  let id = first || proximo(S.games, ORDER), n = 0, xp = 0;
   for (;;) {
-    const d = day();
-    const left = d.plan.filter(x => !d.p.includes(x));
-    if (!left.length) break;
-    const idx = d.plan.length - left.length + 1;
-    const res = await runOne(left[0], idx + ' de ' + d.plan.length);
+    const res = await runOne(id, 'rodada ' + (todayStats().n + 1) + ' de hoje');
     if (!res) return render();
-    const act = await showResult(res, [['next', left.length === 1 ? 'Ver resumo' : 'Próximo jogo']]);
+    n++; xp += res.out.xp;
+    const nx = proximo(S.games, ORDER, id);
+    const act = await showResult(res, [['next', 'Continuar: ' + GAMES[nx].name], ['again', 'Jogar de novo'], ['stop', 'Parar por agora']]);
     if (act == null) return render();
+    if (act === 'stop') return showSummary(n, xp);
+    if (act === 'next') id = nx;
   }
-  showSummary();
 }
 
 function todayStats() {
@@ -1609,19 +1780,23 @@ function todayStats() {
   for (const r of S.hist) if (dateKey(new Date(r.t)) === k) { xp += r.x || 0; a += r.a || 0; n++; }
   return {xp, acc: n ? Math.round(a / n) : 0, n};
 }
-function showSummary() {
+function showSummary(n, xp) {
   current = null;
   const t = todayStats(), st = streak();
   app.replaceChildren(h('div', {class: 'game'}, h('div', {class: 'stage'},
     h('div', {class: 'card'},
-      h('p', {class: 'eyebrow'}, 'Treino de hoje'),
-      h('h2', null, 'Treino concluído.'),
+      h('p', {class: 'eyebrow'}, 'Treino de ' + me.nome),
+      h('h2', null, n === 1 ? 'Uma rodada feita.' : n + ' rodadas feitas.'),
       h('div', {class: 'res-row'},
-        h('span', null, h('b', {class: 'num'}, '+' + t.xp), ' XP hoje'),
-        h('span', null, h('b', {class: 'num'}, t.acc + '%'), ' de acerto médio'),
+        h('span', null, h('b', {class: 'num'}, '+' + xp), ' XP agora'),
+        h('span', null, h('b', {class: 'num'}, t.n), t.n === 1 ? ' rodada hoje' : ' rodadas hoje'),
+        h('span', null, h('b', {class: 'num'}, t.acc + '%'), ' de acerto médio hoje'),
         h('span', null, h('b', {class: 'num'}, st), st === 1 ? ' dia seguido' : ' dias seguidos')),
-      h('p', {class: 'muted'}, 'Volte amanhã para manter a sequência. Quem treina um pouco todo dia evolui mais do que quem treina muito de vez em quando.'),
-      h('div', {class: 'actions'}, h('button', {class: 'btn-primary', onclick: render}, 'Voltar ao início'))))));
+      journeyBox(geral(S.xp)),
+      h('p', {class: 'muted'}, 'Volte quando quiser. Um pouco todo dia vale mais do que muito de vez em quando.'),
+      h('div', {class: 'actions'},
+        h('button', {class: 'btn-primary', onclick: render}, 'Voltar ao início'),
+        h('button', {class: 'btn-quiet', onclick: () => { audioInit(); train(); }}, 'Treinar mais'))))));
 }
 
 /* =====================================================================
@@ -1633,7 +1808,340 @@ function header(v) {
   return h('header', {class: 'top'},
     h('a', {class: 'brand', href: '#treino', 'aria-label': 'Sinapse, início'}, svg(MARK, '0 0 32 32', 'aria-hidden="true"'), h('span', null, 'SINAPSE')),
     h('nav', {class: 'nav', 'aria-label': 'Seções'}, link('#treino', 'treino', 'Treino'), link('#evolucao', 'evolucao', 'Evolução'), link('#ajustes', 'ajustes', 'Ajustes')),
+    h('button', {class: 'who', 'aria-label': 'Voltar à tela de entrada. Agora: ' + me.nome, onclick: sair}, avatar(me, true), h('span', null, me.nome)),
     solo() ? null : document.createElement('claude-share'));
+}
+
+/* ---------- tela de entrada: rede de neurônios viva e escolha da pessoa ---------- */
+let net = null, gateForm = false;
+const inicial = s => (Array.from(String(s).trim())[0] || '?').toLocaleUpperCase('pt-BR');
+const avatar = (p, sm) => h('span', {class: 'ava' + (sm ? ' sm' : ''), style: 'background:' + p.cor, 'aria-hidden': 'true'}, inicial(p.nome));
+
+/* Neurônios em 3D desenhados à mão no Canvas (sem biblioteca, funciona sem internet):
+   cada célula tem corpo e dendritos que se ramificam; o axônio de uma chega perto do dendrito
+   da outra e para a um passo dele: é a sinapse. O pulso corre pelo axônio, salta a sinapse,
+   desce pelo dendrito e acende a célula seguinte. A cena balança devagar para dar profundidade. */
+function neural(canvas) {
+  const c = canvas.getContext('2d');
+  const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const TAU = 6.2832, D = 4.2, WD = [2.6, 1.5, 0.9];
+  const HOT = [[255, 176, 58], [53, 214, 174]];
+  let W = 0, H = 0, U = 1, CX = 0, CY = 0, builtW = 0, veil = null;
+  let cells = [], links = [], dust = [], pulses = [], items = [];
+  let raf = 0, last = 0, idle = 0, T = Math.random() * 60, alive = true;
+  let ca = 1, sa = 0, cb = 1, sb = 0, lookX = 0, lookY = 0, aimX = 0, aimY = 0;
+  const tmp = {x: 0, y: 0, s: 1, z: 0}, tmp2 = {x: 0, y: 0};
+
+  const rv = len => { const u = Math.random() * 2 - 1, a = Math.random() * TAU, s = Math.sqrt(1 - u * u) * len; return [s * Math.cos(a), s * Math.sin(a), u * len]; };
+  const unit = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const rgba = (v, a) => 'rgba(' + v[0] + ',' + v[1] + ',' + v[2] + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
+  const mix = (a, b, t) => [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)];
+  const fog = z => Math.max(0, Math.min(1, (z + 1.6) / 3.2));
+  const line = pts => ({P: Float32Array.from(pts.flat()), Q: new Float32Array(pts.length * 2), n: pts.length, pts});
+
+  /* um ramo cresce em passos e entorta um pouco a cada passo */
+  function grow(from, dir, len, steps, bend) {
+    const pts = [from];
+    let d = dir, p = from;
+    for (let i = 0; i < steps; i++) {
+      const j = rv(bend);
+      d = unit([d[0] + j[0], d[1] + j[1], d[2] + j[2]]);
+      p = [p[0] + d[0] * len / steps, p[1] + d[1] * len / steps, p[2] + d[2] * len / steps];
+      pts.push(p);
+    }
+    const b = line(pts);
+    b.end = p; b.dir = d;
+    return b;
+  }
+  const fork = (d, k) => unit([d[0] + (Math.random() - 0.5) * k, d[1] + (Math.random() - 0.5) * k, d[2] + (Math.random() - 0.5) * k]);
+  function cell(p) {
+    const lv = [[], [], []], tips = [];
+    const k = 5 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < k; i++) {
+      const a = grow(p, unit(rv(1)), 0.2 + Math.random() * 0.14, 4, 0.32);
+      lv[0].push(a);
+      for (let j = 0; j < 2; j++) {
+        const b = grow(a.end, fork(a.dir, 1.5), 0.13 + Math.random() * 0.1, 3, 0.4);
+        b.par = a; lv[1].push(b); tips.push(b);
+        if (Math.random() < 0.55) lv[2].push(grow(b.pts[1], fork(b.dir, 1.7), 0.07 + Math.random() * 0.06, 2, 0.45));
+      }
+    }
+    return {p, r: 0.036 + Math.random() * 0.018, tint: Math.random() < 0.5 ? 0 : 1, glow: 0, lv, tips, out: [], x: 0, y: 0, s: 1, z: 0, f: 0};
+  }
+  function build() {
+    const A = W / H, n = clamp(Math.round(4 + A * 4), 7, 12), pos = [];
+    let gap = 0.8, tries = 0;
+    while (pos.length < n) {
+      const p = [(Math.random() * 2 - 1) * A * 1.05, (Math.random() * 2 - 1) * 0.9, (Math.random() * 2 - 1) * 0.8];
+      if (pos.every(q => dist(p, q) > gap)) pos.push(p);
+      else if (++tries % 60 === 0) gap *= 0.9;
+    }
+    cells = pos.map(cell); links = [];
+    cells.forEach((a, i) => {
+      const order = cells.map((b, j) => j).filter(j => j !== i).sort((x, y) => dist(a.p, cells[x].p) - dist(a.p, cells[y].p));
+      for (const j of order.slice(0, 2)) {
+        const free = cells[j].tips.filter(t => !t.used);
+        if (!free.length) continue;
+        const tip = free.reduce((m, t) => dist(t.end, a.p) < dist(m.end, a.p) ? t : m);
+        tip.used = true;
+        /* o botão do axônio para a um passo da ponta do dendrito: esse vão é a sinapse */
+        const e = tip.end, back = unit([a.p[0] - e[0], a.p[1] - e[1], a.p[2] - e[2]]);
+        const s = [e[0] + back[0] * 0.035, e[1] + back[1] * 0.035, e[2] + back[2] * 0.035];
+        const o = rv(dist(a.p, s) * 0.22);
+        const m = [(a.p[0] + s[0]) / 2 + o[0], (a.p[1] + s[1]) / 2 + o[1], (a.p[2] + s[2]) / 2 + o[2]];
+        const L = line(Array.from({length: 15}, (_, q) => {
+          const t = q / 14, u = 1 - t;
+          return [u * u * a.p[0] + 2 * u * t * m[0] + t * t * s[0], u * u * a.p[1] + 2 * u * t * m[1] + t * t * s[1], u * u * a.p[2] + 2 * u * t * m[2] + t * t * s[2]];
+        }));
+        L.b = j; L.tip = tip; L.flash = 0; L.spin = Math.random() * TAU; L.total = L.n + tip.n + tip.par.n; L.z = 0; L.s = 1; L.f = 0;
+        links.push(L); a.out.push(L);
+      }
+    });
+    dust = Array.from({length: 40}, () => ({p: [(Math.random() * 2 - 1) * A * 1.4, (Math.random() * 2 - 1) * 1.2, (Math.random() * 2 - 1) * 1.2], v: 0.01 + Math.random() * 0.025}));
+    items = cells.concat(links);
+    pulses = [];
+  }
+  function size() {
+    const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    W = r.width; H = r.height;
+    const dpr = Math.min(window.devicePixelRatio || 1, W * H > 1e6 ? 1.5 : 2);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    CX = W / 2; CY = H / 2;
+    /* só refaz a cena quando a largura muda (virar o tablet); o teclado abrindo muda só a altura */
+    if (Math.abs(W - builtW) > 40 || !cells.length) { builtW = W; U = H * 0.5; build(); if (calm) cells.slice(0, 3).forEach(n => { n.glow = 0.9; }); }
+    /* véu no meio: o nome e os botões ficam fáceis de ler por cima dos neurônios */
+    veil = c.createRadialGradient(CX, H * 0.45, 0, CX, H * 0.45, Math.max(W, H) * 0.6);
+    veil.addColorStop(0, 'rgba(14,21,36,.5)'); veil.addColorStop(0.55, 'rgba(14,21,36,.22)'); veil.addColorStop(1, 'rgba(14,21,36,0)');
+    if (calm) draw(0);
+  }
+
+  /* gira o ponto e aplica a perspectiva: o que está perto fica maior */
+  function spot(p, o) {
+    const x1 = p[0] * ca + p[2] * sa, z1 = p[2] * ca - p[0] * sa;
+    const y1 = p[1] * cb - z1 * sb, z2 = z1 * cb + p[1] * sb;
+    const s = D / Math.max(0.6, D - z2);
+    o.x = CX + x1 * s * U; o.y = CY + y1 * s * U; o.s = s; o.z = z2;
+  }
+  function proj(L) {
+    const P = L.P, Q = L.Q;
+    let zs = 0;
+    for (let i = 0; i < L.n; i++) {
+      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+      const x1 = x * ca + z * sa, z1 = z * ca - x * sa;
+      const y1 = y * cb - z1 * sb, z2 = z1 * cb + y * sb;
+      const s = D / Math.max(0.6, D - z2);
+      Q[i * 2] = CX + x1 * s * U; Q[i * 2 + 1] = CY + y1 * s * U; zs += z2;
+    }
+    return zs / L.n;
+  }
+  function path(list) {
+    c.beginPath();
+    for (const L of list) {
+      const Q = L.Q;
+      c.moveTo(Q[0], Q[1]);
+      for (let i = 1; i < L.n; i++) c.lineTo(Q[i * 2], Q[i * 2 + 1]);
+    }
+  }
+  /* ponto do caminho do pulso: axônio, depois o dendrito da ponta até o corpo */
+  function pick(L, i, o) {
+    let Q = L.Q, j = i;
+    if (i >= L.n + L.tip.n) { Q = L.tip.par.Q; j = L.tip.par.n - 1 - (i - L.n - L.tip.n); }
+    else if (i >= L.n) { Q = L.tip.Q; j = L.tip.n - 1 - (i - L.n); }
+    o.x = Q[j * 2]; o.y = Q[j * 2 + 1];
+  }
+  function at(L, k, o) {
+    const pos = Math.max(0, Math.min(1, k)) * (L.total - 1), i = Math.min(L.total - 2, Math.floor(pos)), t = pos - i;
+    pick(L, i, tmp2);
+    const x = tmp2.x, y = tmp2.y;
+    pick(L, i + 1, tmp2);
+    o.x = x + (tmp2.x - x) * t; o.y = y + (tmp2.y - y) * t;
+  }
+  function fire(i, depth) {
+    const n = cells[i];
+    if (!n) return;
+    n.glow = 1;
+    if (depth > 6 || pulses.length > 16) return;
+    for (const L of n.out) if (depth === 0 || Math.random() < 0.75) pulses.push({L, k: 0, d: 1.3 + Math.random() * 0.7, depth: depth + 1, syn: false});
+  }
+  function drawCell(n) {
+    const f = n.f, g = n.glow, col = HOT[n.tint];
+    for (let k = 0; k < 3; k++) {
+      path(n.lv[k]);
+      c.lineWidth = Math.max(0.6, WD[k] * n.s);
+      c.strokeStyle = 'rgba(134,158,214,' + (0.1 + f * 0.5).toFixed(3) + ')'; c.stroke();
+      if (g > 0.02) { c.strokeStyle = rgba(col, g * (0.3 + f * 0.6)); c.stroke(); }
+    }
+    const r = Math.max(2, n.r * n.s * U);
+    if (g > 0.02) {
+      const halo = c.createRadialGradient(n.x, n.y, r * 0.5, n.x, n.y, r * 4.5);
+      halo.addColorStop(0, rgba(col, g * 0.55)); halo.addColorStop(1, rgba(col, 0));
+      c.fillStyle = halo; c.beginPath(); c.arc(n.x, n.y, r * 4.5, 0, TAU); c.fill();
+    }
+    /* o corpo é uma esfera: luz em cima à esquerda, sombra embaixo */
+    const ball = c.createRadialGradient(n.x - r * 0.35, n.y - r * 0.4, r * 0.1, n.x, n.y, r);
+    ball.addColorStop(0, rgba(mix([206, 218, 244], [255, 248, 228], g), 0.45 + f * 0.55));
+    ball.addColorStop(1, rgba(mix([58, 78, 130], col, g), 0.45 + f * 0.55));
+    c.fillStyle = ball; c.beginPath(); c.arc(n.x, n.y, r, 0, TAU); c.fill();
+  }
+  function drawLink(L) {
+    const f = L.f, s = L.s, x = L.Q[L.n * 2 - 2], y = L.Q[L.n * 2 - 1];
+    path([L]);
+    c.lineWidth = Math.max(0.5, 1.1 * s);
+    c.strokeStyle = 'rgba(53,214,174,' + (0.07 + f * 0.3).toFixed(3) + ')'; c.stroke();
+    c.fillStyle = 'rgba(53,214,174,' + (0.25 + f * 0.55).toFixed(3) + ')';
+    c.beginPath(); c.arc(x, y, Math.max(1.2, 2.6 * s), 0, TAU); c.fill();
+    if (L.flash > 0.02) {
+      /* a sinapse dispara: um clarão e os mensageiros se espalhando */
+      const k = 1 - L.flash;
+      c.strokeStyle = rgba(HOT[0], L.flash * 0.8); c.lineWidth = 1.5;
+      c.beginPath(); c.arc(x, y, (4 + k * 20) * s, 0, TAU); c.stroke();
+      c.fillStyle = rgba([255, 226, 170], L.flash);
+      c.beginPath(); c.arc(x, y, (2 + L.flash * 4) * s, 0, TAU); c.fill();
+      c.beginPath();
+      for (let q = 0; q < 6; q++) {
+        const a = q * 1.047 + L.spin, d = (3 + k * 15) * s;
+        c.moveTo(x + Math.cos(a) * d + 1.4 * s, y + Math.sin(a) * d);
+        c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 1.4 * s, 0, TAU);
+      }
+      c.fill();
+    }
+  }
+  function draw(dt) {
+    T += dt;
+    lookX += (aimX - lookX) * Math.min(1, dt * 2.5); lookY += (aimY - lookY) * Math.min(1, dt * 2.5);
+    const ay = Math.sin(T * 0.13) * 0.36 + lookX * 0.22, ax = Math.sin(T * 0.09 + 1.3) * 0.12 + lookY * 0.14;
+    ca = Math.cos(ay); sa = Math.sin(ay); cb = Math.cos(ax); sb = Math.sin(ax);
+    c.clearRect(0, 0, W, H);
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    for (const d of dust) {
+      d.p[1] -= d.v * dt; if (d.p[1] < -1.2) d.p[1] = 1.2;
+      spot(d.p, tmp);
+      c.fillStyle = 'rgba(147,161,192,' + (0.1 + fog(tmp.z) * 0.32).toFixed(3) + ')';
+      c.beginPath(); c.arc(tmp.x, tmp.y, Math.max(0.6, 1.3 * tmp.s), 0, TAU); c.fill();
+    }
+    for (const n of cells) {
+      n.glow = Math.max(0, n.glow - dt * 0.9);
+      spot(n.p, n); n.f = fog(n.z);
+      for (const lv of n.lv) for (const b of lv) proj(b);
+    }
+    for (const L of links) {
+      L.z = proj(L); L.s = D / Math.max(0.6, D - L.z); L.f = fog(L.z);
+      L.flash = Math.max(0, L.flash - dt * 1.8);
+    }
+    items.sort((a, b) => a.z - b.z);
+    for (const it of items) { if (it.lv) drawCell(it); else drawLink(it); }
+    const cur = pulses;
+    pulses = [];
+    for (const p of cur) {
+      p.k += dt / p.d;
+      const L = p.L, k = Math.min(1, p.k);
+      if (!p.syn && k >= (L.n - 1) / (L.total - 1)) { p.syn = true; L.flash = 1; }
+      c.beginPath();
+      for (let q = 0; q <= 6; q++) { at(L, k - 0.14 * (1 - q / 6), tmp); if (q) c.lineTo(tmp.x, tmp.y); else c.moveTo(tmp.x, tmp.y); }
+      c.strokeStyle = rgba(HOT[0], 0.4 + L.f * 0.5); c.lineWidth = Math.max(1.4, 2.4 * L.s); c.stroke();
+      c.fillStyle = rgba(HOT[0], 0.18); c.beginPath(); c.arc(tmp.x, tmp.y, 9 * L.s, 0, TAU); c.fill();
+      c.fillStyle = '#ffe2aa'; c.beginPath(); c.arc(tmp.x, tmp.y, Math.max(1.6, 2.8 * L.s), 0, TAU); c.fill();
+      /* chegou ao corpo: a célula acende e pode passar o sinal adiante (os novos pulsos entram na lista nova) */
+      if (p.k >= 1) fire(L.b, p.depth); else pulses.push(p);
+    }
+    if (veil) { c.fillStyle = veil; c.fillRect(0, 0, W, H); }
+  }
+  function frame(t) {
+    if (!alive) return;
+    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0;
+    last = t; idle += dt;
+    if (idle > 1.1 && pulses.length < 8 && cells.length) { idle = 0; fire(Math.floor(Math.random() * cells.length), 0); }
+    draw(dt);
+    raf = requestAnimationFrame(frame);
+  }
+  const onSize = () => size();
+  addEventListener('resize', onSize);
+  size();
+  if (!calm) raf = requestAnimationFrame(frame);
+  return {
+    stop() { alive = false; cancelAnimationFrame(raf); removeEventListener('resize', onSize); },
+    /* a cena acompanha de leve o dedo ou o mouse */
+    look(x, y) { if (calm || !W) return; aimX = clamp((x / W - 0.5) * 2, -1, 1); aimY = clamp((y / H - 0.5) * 2, -1, 1); },
+    /* um toque na tela dispara o neurônio mais próximo */
+    touch(x, y) {
+      if (calm || !cells.length) return;
+      let best = 0, bd = Infinity;
+      cells.forEach((n, i) => { const d = Math.hypot(n.x - x, n.y - y); if (d < bd) { bd = d; best = i; } });
+      fire(best, 0);
+    },
+  };
+}
+
+function resumoDe(s) {
+  const g = geral(s.xp), e = etapa(g.n), st = streakOf(s.days);
+  const plays = Object.keys(s.games).reduce((a, id) => a + (Number(s.games[id] && s.games[id].plays) || 0), 0);
+  if (!plays) return ['Começando agora', 'Toque para entrar'];
+  return [e.nome + ' · nível ' + g.n, plays + (plays === 1 ? ' rodada' : ' rodadas') + (st > 1 ? ' · ' + st + ' dias seguidos' : '')];
+}
+function entrar(p) {
+  me = p; gateForm = false;
+  if (multi()) S = loadLocal();
+  entered = true;
+  audioInit();
+  render();
+}
+function sair() {
+  entered = false; gateForm = false; askReset = false; askDel = false;
+  if (multi()) { me = null; S = blank(); }
+  render();
+}
+function viewGate() {
+  const many = multi(), lista = pessoas(), form = gateForm || !lista.length;
+  const canvas = h('canvas', {'aria-hidden': 'true'});
+  let body;
+  if (form) {
+    const err = h('p', {class: 'err', role: 'alert'});
+    const input = h('input', {class: 'field', id: 'nome', name: 'nome', type: 'text', maxlength: NOME_MAX, autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'go', placeholder: 'Seu nome'});
+    const go = () => {
+      const r = criarPessoa(input.value);
+      if (r.erro) { err.textContent = r.erro; input.focus(); return; }
+      entrar(r.perfil);
+    };
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    input.addEventListener('input', () => { err.textContent = ''; });
+    body = h('section', {class: 'namebox'},
+      h('label', {for: 'nome'}, 'Como você se chama?'),
+      input, err,
+      h('div', {class: 'actions'},
+        h('button', {class: 'btn-primary big', onclick: go}, 'Entrar'),
+        lista.length ? h('button', {class: 'btn-quiet', onclick: () => { gateForm = false; render(); }}, 'Voltar') : null),
+      h('p', {class: 'muted'}, many ? 'Sem senha. O nome e o progresso ficam guardados só neste aparelho.' : 'Sem senha. O nome e o progresso ficam na sua conta.'));
+  } else {
+    body = h('section', {class: 'who-sec'},
+      h('h2', null, many ? 'Quem vai treinar?' : 'Pronto para treinar?'),
+      h('div', {class: 'people'},
+        lista.map(p => {
+          const r = resumoDe(many ? readState(KEY + '.' + p.id) : S);
+          return h('button', {class: 'wcard', onclick: () => entrar(p)}, avatar(p), h('span', null, h('b', null, p.nome), h('small', null, r[0]), h('small', null, r[1])));
+        }),
+        many && lista.length < PMAX ? h('button', {class: 'wcard new', onclick: () => { gateForm = true; render(); const el = document.getElementById('nome'); if (el) el.focus(); }},
+          h('span', {class: 'ava plus', 'aria-hidden': 'true'}, '+'), h('span', null, h('b', null, 'Novo jogador'), h('small', null, 'Cada pessoa tem a sua jornada'))) : null),
+      h('p', {class: 'gate-foot'}, many ? 'Sem senha: é só tocar no seu nome. Cada pessoa tem os seus níveis e a sua jornada.' : 'Sem senha: é só tocar no seu nome.'));
+  }
+  const root = h('div', {class: 'gate'}, canvas, h('div', {class: 'gate-in'}, h('div', {class: 'gate-box'},
+    h('header', {class: 'hero'}, svg(MARK, '0 0 32 32', 'aria-hidden="true"'), h('h1', null, 'SINAPSE'),
+      h('p', null, 'Jogos para treinar atenção, memória e raciocínio. Uma conexão de cada vez.')),
+    body)));
+  app.replaceChildren(root);
+  net = neural(canvas);
+  root.addEventListener('pointerdown', e => {
+    if (!net || (e.target.closest && e.target.closest('button,input'))) return;
+    const r = canvas.getBoundingClientRect();
+    net.touch(e.clientX - r.left, e.clientY - r.top);
+  });
+  root.addEventListener('pointermove', e => {
+    if (!net) return;
+    const r = canvas.getBoundingClientRect();
+    net.look(e.clientX - r.left, e.clientY - r.top);
+  });
 }
 
 /* Endereço próprio: fora do Claude a página vira aplicativo do tablet (ícone, tela cheia, sem internet). */
@@ -1648,8 +2156,8 @@ function soloSetup() {
   add('meta', {name: 'apple-mobile-web-app-capable', content: 'yes'});
   add('meta', {name: 'apple-mobile-web-app-title', content: 'Sinapse'});
   add('meta', {name: 'apple-mobile-web-app-status-bar-style', content: 'black'});
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!current && location.hash === '#ajustes') render(); });
-  addEventListener('appinstalled', () => { installEvt = null; if (!current) render(); });
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (entered && location.hash === '#ajustes') refresh(); });
+  addEventListener('appinstalled', () => { installEvt = null; if (entered) refresh(); });
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* segue sem o pedido */ }
   const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || local)) return;
@@ -1689,35 +2197,45 @@ const WEEK = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const MONTH = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 function viewHome() {
-  const d = day(), now = new Date();
-  const done = d.plan.filter(x => d.p.includes(x)).length, total = d.plan.length, left = total - done;
-  const nextId = d.plan.find(x => !d.p.includes(x));
-  const title = left === 0 ? 'Treino de hoje feito.' : done === 0 ? total + ' jogos. Uns 15 minutos.' : left === 1 ? 'Falta 1 jogo.' : 'Faltam ' + left + ' jogos.';
-  const g = geral(S.xp), st = streak();
+  const d = day(), now = new Date(), t = todayStats();
+  const g = geral(S.xp), e = etapa(g.n), st = streak();
+  const nx = proximo(S.games, ORDER), gn = GAMES[nx];
+  const title = !S.hist.length && !S.xp ? 'Olá, ' + me.nome + '. Vamos começar?'
+    : !t.n ? 'Olá, ' + me.nome + '. Pronto para treinar?'
+    : t.n === 1 ? '1 rodada hoje. Quer mais uma?' : t.n + ' rodadas hoje. Quer mais uma?';
   return h('div', {class: 'wrap'},
     h('section', {class: 'today'},
       h('div', {class: 'panel today-main'},
-        h('p', {class: 'eyebrow'}, 'Treino de hoje · ' + WEEK[now.getDay()] + ', ' + now.getDate() + ' ' + MONTH[now.getMonth()]),
+        h('p', {class: 'eyebrow'}, WEEK[now.getDay()] + ', ' + now.getDate() + ' ' + MONTH[now.getMonth()]),
         h('h1', null, title),
-        h('div', {class: 'track'}, d.plan.map((id, i) => {
-          const ok = d.p.includes(id);
-          return h('div', {class: 'node' + (ok ? ' done' : id === nextId ? ' next' : '')},
-            h('i', null, ok ? '✓' : i + 1), h('b', null, GAMES[id].name), h('span', null, 'nível ' + lvl(id)));
-        })),
-        h('div', {class: 'today-foot'},
-          left ? h('button', {class: 'btn-primary big', onclick: () => { audioInit(); playDaily(); }}, done ? 'Continuar treino' : 'Começar treino') : null,
-          h('p', null, left ? 'Os jogos mudam a cada dia. O nível de cada um sobe conforme o seu acerto.' : 'Volte amanhã para manter a sequência. Quer mais? Escolha um jogo abaixo.'))),
+        h('div', {class: 'nextup'},
+          h('div', null, h('span', {class: 'eyebrow'}, 'Próximo jogo'), h('b', null, gn.name), h('small', null, gn.dom + ' · nível ' + lvl(nx))),
+          h('button', {class: 'btn-primary big', onclick: () => { audioInit(); train(); }}, t.n ? 'Continuar treino' : 'Começar treino')),
+        t.n ? h('div', {class: 'todayrow'},
+          h('span', null, 'Hoje: ', h('b', {class: 'num'}, t.n), t.n === 1 ? ' rodada' : ' rodadas'),
+          h('span', null, h('b', {class: 'num'}, Math.max(1, Math.round(d.s / 60))), ' min de treino'),
+          h('span', null, h('b', {class: 'num'}, '+' + t.xp), ' XP')) : null,
+        h('p', {class: 'muted'}, 'Sem limite de rodadas. Cada rodada concluída avança a sua jornada, e o próximo jogo já vem em seguida. Pare quando quiser.')),
       h('aside', {class: 'panel status'},
         h('div', null,
-          h('p', {class: 'eyebrow'}, 'Nível geral'),
-          h('div', {class: 'big-n num'}, g.n)),
-        h('div', null, meter(g.cur, g.need), h('small', {class: 'num'}, g.cur + ' de ' + g.need + ' XP para o nível ' + (g.n + 1))),
+          h('p', {class: 'eyebrow'}, 'Sua jornada'),
+          h('div', {class: 'stage-name'}, e.nome),
+          h('p', {class: 'muted'}, e.txt)),
+        h('div', null,
+          h('div', {class: 'lvline'}, h('b', {class: 'num'}, 'Nível ' + g.n), h('small', {class: 'num'}, g.cur + ' de ' + g.need + ' XP')),
+          meter(g.cur, g.need),
+          h('small', null, e.prox ? 'Próxima etapa: ' + e.prox.nome + ', no nível ' + e.prox.de + '.' : 'Última etapa. O nível continua subindo, sem teto.')),
         h('div', {class: 'streak'}, h('strong', {class: 'num'}, st), h('span', {class: 'muted'}, st === 1 ? 'dia seguido de treino' : 'dias seguidos de treino')))),
+    h('section', {class: 'panel'},
+      h('div', {class: 'sec-head', style: 'margin-bottom:20px'}, h('h2', null, 'Etapas da jornada'), h('span', {class: 'muted'}, 'O nível geral sobe a cada rodada concluída')),
+      h('div', {class: 'track j7'}, ETAPAS.map((x, i) =>
+        h('div', {class: 'node' + (i < e.i ? ' done' : i === e.i ? ' next' : '')},
+          h('i', null, i < e.i ? '✓' : i + 1), h('b', null, x.nome), h('span', null, 'nível ' + x.de))))),
     h('section', null,
-      h('div', {class: 'sec-head', style: 'margin-bottom:16px'}, h('h2', null, 'Jogos'), h('span', {class: 'muted'}, 'Treino livre, quantas vezes quiser')),
+      h('div', {class: 'sec-head', style: 'margin-bottom:16px'}, h('h2', null, 'Jogos'), h('span', {class: 'muted'}, 'Escolha por onde começar, quantas vezes quiser')),
       h('div', {class: 'games'}, ORDER.map(id => {
         const gm = GAMES[id], last = lastOf(id);
-        return h('button', {class: 'gcard', onclick: () => { audioInit(); playFree(id); }},
+        return h('button', {class: 'gcard', onclick: () => { audioInit(); train(id); }},
           h('span', {class: 'eyebrow'}, gm.dom), h('h3', null, gm.name), h('p', null, gm.tag),
           h('footer', null, h('b', {class: 'num'}, 'Nível ' + lvl(id)), meter(lvl(id), MAXL), h('small', {class: 'num'}, last ? 'último ' + last.a + '%' : 'novo')));
       }))));
@@ -1741,14 +2259,18 @@ function fmtTime(s) {
   return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
 }
 function viewProg() {
-  const g = geral(S.xp);
+  const g = geral(S.xp), et = etapa(g.n);
   const keys = Object.keys(S.days).filter(k => (S.days[k].n || 0) > 0);
   const totalS = keys.reduce((a, k) => a + (S.days[k].s || 0), 0);
   const plays = ORDER.reduce((a, id) => a + ((S.games[id] && S.games[id].plays) || 0), 0);
   const days = [];
-  for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const e = S.days[dateKey(d)] || {}; days.push({d, min: e.s ? Math.max(1, Math.round(e.s / 60)) : 0, ok: !!e.ok}); }
+  for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const e = S.days[dateKey(d)] || {}; days.push({d, min: e.s ? Math.max(1, Math.round(e.s / 60)) : 0}); }
   const max = Math.max(10, ...days.map(x => x.min));
   return h('div', {class: 'wrap'},
+    h('section', {class: 'panel'},
+      h('div', {class: 'sec-head', style: 'margin-bottom:14px'}, h('h2', null, 'Jornada de ' + me.nome), h('span', {class: 'muted'}, et.txt)),
+      journeyBox(g),
+      h('p', {class: 'note', style: 'margin-top:14px'}, et.prox ? 'Próxima etapa: ' + et.prox.nome + ', no nível ' + et.prox.de + '. Toda rodada concluída soma XP, então a jornada anda sempre.' : 'Você está na última etapa. O nível continua subindo, sem teto.')),
     h('section', {class: 'tiles'},
       h('div', {class: 'tile'}, h('strong', {class: 'num'}, g.n), h('span', null, 'nível geral')),
       h('div', {class: 'tile'}, h('strong', {class: 'num'}, streak()), h('span', null, 'dias seguidos')),
@@ -1758,11 +2280,8 @@ function viewProg() {
     h('section', {class: 'panel'},
       h('div', {class: 'sec-head'}, h('h2', null, 'Últimos 14 dias'), h('span', {class: 'muted'}, 'minutos de treino por dia')),
       h('div', {class: 'chart'}, days.map(x =>
-        h('div', {class: 'bar' + (x.ok ? ' ok' : x.min ? ' some' : '')},
-          h('em', {class: 'num'}, x.min || ''), h('i', {style: 'height:' + (x.min ? Math.max(4, 100 * x.min / max) : 0) + '%'}), h('small', {class: 'num'}, x.d.getDate())))),
-      h('div', {class: 'legend', style: 'margin-top:14px'},
-        h('span', null, h('i', {style: 'background:var(--accent)'}), 'treino do dia completo'),
-        h('span', null, h('i', {style: 'background:var(--muted)'}), 'treinou, mas não completou'))),
+        h('div', {class: 'bar' + (x.min ? ' ok' : '')},
+          h('em', {class: 'num'}, x.min || ''), h('i', {style: 'height:' + (x.min ? Math.max(4, 100 * x.min / max) : 0) + '%'}), h('small', {class: 'num'}, x.d.getDate()))))),
     h('section', {class: 'panel'},
       h('div', {class: 'sec-head', style: 'margin-bottom:8px'}, h('h2', null, 'Por habilidade'), h('span', {class: 'muted'}, 'nível de 1 a ' + MAXL + ' e acerto nas últimas 12 jogadas')),
       ORDER.map(id => {
@@ -1776,30 +2295,55 @@ function viewProg() {
       h('p', {class: 'note', style: 'margin-top:16px'}, 'Como ler: o nível sobe com 85% de acerto ou mais, fica igual entre 60% e 84% e desce abaixo de 60%. A linha tracejada marca os 85%. Assim cada jogo fica sempre no limite do que dá para fazer, sem ficar fácil nem impossível.')));
 }
 
-let askReset = false;
+let askReset = false, askDel = false;
 function viewCfg() {
+  const many = multi();
+  const nome = h('input', {class: 'field sm', id: 'cfg-nome', name: 'nome', type: 'text', maxlength: NOME_MAX, autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', value: me.nome});
+  const nomeMsg = h('p', {class: 'err', role: 'status'});
+  const salvaNome = () => { const m = renomear(nome.value); if (m) nomeMsg.textContent = m; else render(); };
+  nome.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); salvaNome(); } });
+  const delRow = !many ? null : h('div', {class: 'row'},
+    h('div', null, h('h3', null, 'Remover ' + me.nome + ' deste aparelho'), h('p', null, askDel ? 'Isso apaga o nome e todo o progresso de ' + me.nome + ' neste aparelho. Não dá para desfazer.' : 'Tira o nome da tela de entrada e apaga o progresso dessa pessoa.')),
+    askDel
+      ? h('div', {class: 'actions'},
+          h('button', {class: 'btn-danger', onclick: () => { removerPessoa(); sair(); }}, 'Sim, remover'),
+          h('button', {class: 'btn-quiet', onclick: () => { askDel = false; render(); }}, 'Cancelar'))
+      : h('button', {class: 'btn-danger', onclick: () => { askDel = true; askReset = false; render(); }}, 'Remover pessoa'));
   const som = h('button', {class: 'switch', role: 'switch', id: 'cfg-som', 'aria-checked': String(!!S.cfg.som), 'aria-label': 'Som', onclick: () => {
     S.cfg.som = !S.cfg.som; save(); som.setAttribute('aria-checked', String(S.cfg.som)); if (S.cfg.som) { audioInit(); sfx.ok(); }
   }});
   const resetRow = askReset
     ? h('div', {class: 'actions'},
-        h('button', {class: 'btn-danger', onclick: () => { askReset = false; const t = Date.now(); S = blank(); S.reset = t; save(); render(); }}, 'Sim, apagar tudo'),
+        h('button', {class: 'btn-danger', onclick: () => { askReset = false; const t = Date.now(), cfg = S.cfg; S = blank(); S.cfg = cfg; S.reset = t; save(); render(); }}, 'Sim, apagar tudo'),
         h('button', {class: 'btn-quiet', onclick: () => { askReset = false; render(); }}, 'Cancelar'))
-    : h('button', {class: 'btn-danger', onclick: () => { askReset = true; render(); }}, 'Apagar progresso');
+    : h('button', {class: 'btn-danger', onclick: () => { askReset = true; askDel = false; render(); }}, 'Apagar progresso');
   return h('div', {class: 'wrap'},
     h('section', {class: 'panel rows'},
+      h('div', {class: 'row'}, h('div', null, h('h3', null, h('label', {for: 'cfg-nome'}, 'Seu nome')), h('p', null, 'É como você aparece na tela de entrada.'), nomeMsg), nome, h('button', {class: 'btn-quiet', onclick: salvaNome}, 'Salvar nome')),
+      many ? h('div', {class: 'row'}, h('div', null, h('h3', null, 'Outra pessoa vai treinar?'), h('p', null, 'Cada pessoa entra com o próprio nome e tem a sua jornada.')), h('button', {class: 'btn-quiet', onclick: sair}, 'Trocar de pessoa')) : null,
       h('div', {class: 'row'}, h('div', null, h('h3', null, 'Som'), h('p', null, 'Um toque curto no acerto e no erro. Pode desligar se incomodar.')), som),
       h('div', {class: 'row'}, h('div', null, h('h3', null, 'Onde o progresso fica'), h('p', {id: 'cloud-text'}, CLOUD_TEXT[cloud.status] || CLOUD_TEXT.local))),
-      h('div', {class: 'row'}, h('div', null, h('h3', null, 'Recomeçar do zero'), h('p', null, askReset ? (solo() ? 'Isso apaga níveis, XP e histórico deste aparelho. Não dá para desfazer.' : 'Isso apaga níveis, XP e histórico em todos os aparelhos desta conta. Não dá para desfazer.') : 'Apaga níveis, XP e histórico.')), resetRow),
+      h('div', {class: 'row'}, h('div', null, h('h3', null, 'Recomeçar do zero'), h('p', null, askReset ? (many ? 'Isso apaga níveis, XP e histórico de ' + me.nome + ' neste aparelho. Não dá para desfazer.' : 'Isso apaga níveis, XP e histórico em todos os aparelhos desta conta. Não dá para desfazer.') : 'Apaga níveis, XP e histórico de ' + me.nome + '. O nome continua.')), resetRow),
+      delRow,
       installRow()),
     h('section', {class: 'panel'},
       h('div', {class: 'sec-head', style: 'margin-bottom:12px'}, h('h2', null, 'Como o treino funciona')),
-      h('p', {class: 'note'}, 'São treze jogos, cada um puxa uma habilidade: atenção, freio do impulso, memória, velocidade, flexibilidade, planejamento e raciocínio. Entre eles estão clássicos como a Torre de Hanói, o jogo da memória, o sudoku e o labirinto. O treino do dia escolhe cinco deles, começando pelos que estão há mais tempo sem jogar.'),
-      h('p', {class: 'note', style: 'margin-top:10px'}, 'O melhor resultado vem de treinar um pouco todo dia, por 10 a 15 minutos, em um lugar calmo. Errar faz parte: o jogo se ajusta sozinho para ficar no ponto certo de dificuldade.')));
+      h('p', {class: 'note'}, 'São treze jogos, cada um puxa uma habilidade: atenção, freio do impulso, memória, velocidade, flexibilidade, planejamento e raciocínio. Entre eles estão clássicos como a Torre de Hanói, o jogo da memória, o sudoku e o labirinto. O treino vai trazendo um jogo atrás do outro, começando pelos que estão há mais tempo sem jogar. Não há limite de rodadas: você para quando quiser.'),
+      h('p', {class: 'note', style: 'margin-top:10px'}, 'Toda rodada concluída soma XP e avança a sua jornada. Já o nível de cada jogo sobe quando o acerto passa de 85%, para a dificuldade ficar sempre no ponto certo. Errar faz parte: o jogo se ajusta sozinho.'),
+      h('p', {class: 'note', style: 'margin-top:10px'}, 'O melhor resultado vem de treinar um pouco todo dia, em um lugar calmo.')));
 }
 
+/* Redesenha sem atrapalhar quem está digitando o nome na entrada. */
+function refresh() {
+  if (current) return;
+  const el = entered ? null : document.getElementById('nome');
+  if (el && (el.value || document.activeElement === el)) return;
+  render();
+}
 function render() {
   if (current) { const c = current; current = null; c.stop(); }
+  if (net) { net.stop(); net = null; }
+  if (!entered || !me) return viewGate();
   const v = ({'#evolucao': 'evolucao', '#ajustes': 'ajustes'})[location.hash] || 'treino';
   app.replaceChildren(header(v), h('main', {class: 'page'}, v === 'treino' ? viewHome() : v === 'evolucao' ? viewProg() : viewCfg()));
 }
@@ -1809,11 +2353,13 @@ function render() {
    ===================================================================== */
 function start() {
   app = document.getElementById('app');
+  P = loadPerfis();
   S = loadLocal();
   if (solo()) soloSetup();
   render();
-  addEventListener('hashchange', () => { askReset = false; render(); });
-  onRemote = () => { if (!current) render(); };
+  addEventListener('hashchange', () => { askReset = false; askDel = false; refresh(); });
+  /* chegou progresso da conta: o nome vem junto */
+  onRemote = () => { if (me && !multi()) me = pessoas()[0] || me; refresh(); };
   cloud.onchange = () => { const el = document.getElementById('cloud-text'); if (el) el.textContent = CLOUD_TEXT[cloud.status] || CLOUD_TEXT.local; };
   cloud.init();
   const hot = window.claude && window.claude.hot;

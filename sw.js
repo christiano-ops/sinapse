@@ -1,6 +1,6 @@
 /* Sinapse: guarda a página no aparelho para abrir sem internet.
    Ao mudar a página, troque o número da versão: o aparelho baixa tudo de novo. */
-const VERSAO = 'sinapse-2';
+const VERSAO = 'sinapse-3';
 const BASE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const FONTES = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 /* As letras ficam em uma caixa separada, que não é apagada quando a versão muda. */
