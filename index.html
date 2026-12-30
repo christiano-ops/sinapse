@@ -409,6 +409,9 @@ a{color:inherit;text-decoration:none}
 .field.sm{font-size:18px;min-height:56px;padding:12px 16px;width:240px;flex:0 1 240px}
 .err{color:var(--bad);font-weight:600;min-height:1.45em}
 .row .err{min-height:0}
+.okmsg{color:var(--good);font-weight:600}
+.field.link{width:100%;flex:1 1 100%;font-size:14px;min-height:48px;color:var(--muted)}
+.gate-ok{background:rgba(23,32,53,.95);border:1px solid var(--good);border-radius:16px;padding:14px 20px;font-weight:600;text-align:center;max-width:52ch}
 .gate-foot{color:var(--muted);font-size:15px;text-align:center;max-width:52ch;text-shadow:0 1px 12px var(--bg),0 0 4px var(--bg)}
 .who{display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:999px;border:1px solid var(--line);font-weight:600;max-width:190px;min-height:46px}
 .who span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -594,20 +597,24 @@ function etapa(n) {
   return {i, nome: ETAPAS[i].nome, txt: ETAPAS[i].txt, de: ETAPAS[i].de, prox: ETAPAS[i + 1] || null};
 }
 /* Pessoas deste aparelho: só o nome, sem senha. */
-const PKEY = 'sinapse.perfis', PMAX = 8, NOME_MAX = 20;
+const PKEY = 'sinapse.perfis', PMAX = 8, NOME_MAX = 20, PID_RE = /^[a-z0-9]{4,16}$/;
 const TONS = ['#ffb03a', '#35d6ae', '#7db4ff', '#ff8fb0', '#c7a0ff', '#ffd66b', '#7fe3ff', '#ffa27a'];
 function limpaNome(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, NOME_MAX).trim(); }
 const chave = s => limpaNome(s).toLocaleLowerCase('pt-BR');
 function normPerfis(p) {
-  const out = {v: 1, lista: []};
+  const out = {v: 1, lista: [], fora: []};
   if (!p || typeof p !== 'object' || !Array.isArray(p.lista)) return out;
   const ids = new Set();
   for (const x of p.lista) {
     if (!x || typeof x !== 'object') continue;
     const id = String(x.id || ''), nome = limpaNome(x.nome);
-    if (!/^[a-z0-9]{4,16}$/.test(id) || !nome || ids.has(id) || out.lista.length >= PMAX) continue;
+    if (!PID_RE.test(id) || !nome || ids.has(id) || out.lista.length >= PMAX) continue;
     ids.add(id);
-    out.lista.push({id, nome, cor: TONS.includes(x.cor) ? x.cor : TONS[out.lista.length % TONS.length], criado: Number(x.criado) || 0});
+    out.lista.push({id, nome, cor: TONS.includes(x.cor) ? x.cor : TONS[out.lista.length % TONS.length], criado: Number(x.criado) || 0, mu: Number(x.mu) || 0});
+  }
+  /* quem foi removido aqui e ainda falta avisar aos outros aparelhos da família */
+  for (const f of Array.isArray(p.fora) ? p.fora.slice(-20) : []) {
+    if (f && typeof f === 'object' && PID_RE.test(String(f.id || '')) && !ids.has(String(f.id))) out.fora.push({id: String(f.id), nome: limpaNome(f.nome) || 'Sem nome', t: Number(f.t) || 0});
   }
   return out;
 }
@@ -620,6 +627,125 @@ function novoPerfil(P, nome, now) {
   do { id = 'p' + now.toString(36) + rnd(0, 1295).toString(36); } while (P.lista.some(x => x.id === id));
   const usados = P.lista.map(x => x.cor);
   return {perfil: {id, nome, cor: TONS.find(c => !usados.includes(c)) || TONS[P.lista.length % TONS.length], criado: now}};
+}
+
+/* Família: o mesmo progresso em vários aparelhos. O código vai dentro do link; ninguém digita nada.
+   Na internet fica um registro por pessoa: nome, cor e progresso. Quem sai deixa uma marca ("fim"),
+   para os outros aparelhos saberem; se a marca aponta para outra pessoa ("para"), o progresso foi para ela. */
+const FAM_ABC = 'abcdefghjkmnpqrstuvwxyz23456789', FAM_LEN = 24, FAM_RE = /^[a-hjkmnp-z2-9]{24}$/;
+function famCodigo(byte) {
+  let s = '';
+  while (s.length < FAM_LEN) { const b = byte(); if (b >= 0 && b < 248) s += FAM_ABC[b % 31]; }
+  return s;
+}
+/* Aceita o link inteiro, o pedaço depois do # ou só o código. */
+function famDoTexto(t) {
+  t = String(t == null ? '' : t).trim();
+  const m = t.match(/[#&?]f=([A-Za-z0-9]+)/);
+  const c = (m ? m[1] : t).toLowerCase();
+  return FAM_RE.test(c) ? c : '';
+}
+function famCorpo(p, s) { return {v: 1, nome: p.nome, cor: p.cor, criado: p.criado || 0, mu: p.mu || 0, s}; }
+function famMarca(nome, t, para) { return {v: 1, nome, fim: t, para: para || ''}; }
+function famLe(id, texto) {
+  let o;
+  try { o = JSON.parse(texto); } catch (e) { return null; }
+  if (!o || typeof o !== 'object' || o.v !== 1 || !PID_RE.test(String(id))) return null;
+  const nome = limpaNome(o.nome);
+  if (!nome) return null;
+  return {id: String(id), nome, cor: TONS.includes(o.cor) ? o.cor : '', criado: Number(o.criado) || 0, mu: Number(o.mu) || 0,
+    fim: Number(o.fim) || 0, para: PID_RE.test(String(o.para || '')) ? String(o.para) : '', s: norm(o.s)};
+}
+/* Dois progressos da mesma pessoa que nasceram separados (um em cada aparelho): junta tudo e vale o nível mais alto. */
+function famUne(a, b) {
+  const m = merge(a, b);
+  for (const id in m.games) {
+    const x = (a.games && a.games[id]) || {}, y = (b.games && b.games[id]) || {};
+    if (m.reset && ((x.t || 0) <= m.reset || (y.t || 0) <= m.reset)) continue;
+    m.games[id].lvl = clamp(Math.max(x.lvl || 1, y.lvl || 1), 1, MAXL);
+    if (x.plays && y.plays) m.games[id].plays = x.plays + y.plays;
+  }
+  return m;
+}
+/* Compara o que está no aparelho com o que está na internet e diz como cada lado fica.
+   Não mexe em nada: devolve a lista nova, o progresso de cada um e o que precisa subir. */
+function famJunta(lista, estados, remota, fora, agora) {
+  const E = {}, enviar = {}, troca = {};
+  let L = lista.map(p => Object.assign({}, p));
+  for (const p of L) E[p.id] = norm(clone(estados[p.id] || blank()));
+  const R = new Map();
+  for (const r of remota) R.set(r.id, Object.assign({}, r, {s: norm(clone(r.s))}));
+  const ordem = (a, b) => (a.criado || 0) - (b.criado || 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  /* 1. quem foi removido neste aparelho: a marca sobe */
+  for (const f of fora || []) {
+    const r = R.get(f.id);
+    if (r && r.fim) continue;
+    enviar[f.id] = famMarca(f.nome, f.t || agora);
+    R.set(f.id, {id: f.id, nome: f.nome, cor: '', criado: 0, mu: 0, fim: f.t || agora, para: '', s: blank()});
+  }
+  /* 2. o mesmo nome duas vezes na internet: fica o mais antigo e o outro aponta para ele */
+  const porNome = new Map();
+  for (const r of [...R.values()].filter(x => !x.fim).sort(ordem)) {
+    const k = chave(r.nome), c = porNome.get(k);
+    if (!c) { porNome.set(k, r); continue; }
+    c.s = famUne(c.s, r.s); c.sujo = true;
+    r.fim = agora; r.para = c.id;
+    enviar[r.id] = famMarca(r.nome, agora, c.id);
+  }
+  const destino = id => {
+    let r = R.get(id), n = 0;
+    while (r && r.fim && r.para && n++ < 8) r = R.get(r.para);
+    return r && !r.fim ? r : null;
+  };
+  /* 3. quem saiu em outro aparelho sai daqui também; se apontou para alguém, o progresso daqui vai junto */
+  L = L.filter(p => {
+    const r = R.get(p.id);
+    if (!r || !r.fim) return true;
+    const d = r.para ? destino(p.id) : null;
+    if (d) { d.s = merge(d.s, E[p.id]); d.sujo = true; troca[p.id] = d.id; }
+    delete E[p.id];
+    return false;
+  });
+  /* 4. cada pessoa da internet acha a sua daqui: pelo registro; se não tiver, pelo nome */
+  const novo = [], NE = {}, usados = new Set(), sobra = [];
+  const entra = (r, p) => {
+    let s = r.s;
+    if (p) s = p.id === r.id ? merge(E[p.id], r.s) : famUne(E[p.id], r.s);
+    const m = p && (p.mu || 0) > (r.mu || 0) ? p : r;
+    const q = {id: r.id, nome: m.nome, cor: m.cor || (p && p.cor) || r.cor || '', criado: r.criado || (p && p.criado) || 0, mu: Math.max(r.mu || 0, (p && p.mu) || 0)};
+    if (p) { usados.add(p); if (p.id !== r.id) troca[p.id] = r.id; }
+    novo.push(q); NE[q.id] = s;
+    if (r.sujo || sig(s) !== sig(r.s) || q.nome !== r.nome || q.cor !== r.cor) enviar[q.id] = famCorpo(q, s);
+  };
+  for (const r of [...R.values()].filter(x => !x.fim).sort(ordem)) {
+    const p = L.find(x => x.id === r.id) || L.find(x => !usados.has(x) && !R.has(x.id) && chave(x.nome) === chave(r.nome));
+    if (p) entra(r, p); else sobra.push(r);
+  }
+  /* 5. quem só existe neste aparelho: sobe */
+  for (const p of L) {
+    if (usados.has(p)) continue;
+    let nome = p.nome, n = 2;
+    while (novo.some(x => chave(x.nome) === chave(nome))) nome = limpaNome(p.nome.slice(0, NOME_MAX - 2) + ' ' + n++);
+    const q = {id: p.id, nome, cor: p.cor, criado: p.criado || 0, mu: nome === p.nome ? (p.mu || 0) : agora};
+    novo.push(q); NE[q.id] = E[p.id]; enviar[q.id] = famCorpo(q, E[p.id]);
+  }
+  /* 6. quem só existe na internet: entra, enquanto couber */
+  for (const r of sobra) if (novo.length < PMAX) entra(r, null);
+  novo.sort(ordem);
+  const cores = novo.map(x => x.cor);
+  for (const q of novo) if (!TONS.includes(q.cor)) { q.cor = TONS.find(c => !cores.includes(c)) || TONS[novo.indexOf(q) % TONS.length]; cores.push(q.cor); }
+  /* 7. troca de nome que bateu com o nome de outra pessoa: a mais nova ganha um número */
+  const vistos = new Set();
+  for (const q of novo) {
+    let nome = q.nome, n = 2;
+    while (vistos.has(chave(nome))) nome = limpaNome(q.nome.slice(0, NOME_MAX - 2) + ' ' + n++);
+    if (nome !== q.nome) { q.nome = nome; q.mu = agora; enviar[q.id] = true; }
+    vistos.add(chave(nome));
+  }
+  for (const q of novo) if (enviar[q.id]) enviar[q.id] = famCorpo(q, NE[q.id]);
+  const cara = l => JSON.stringify(l.map(p => [p.id, p.nome, p.cor, p.criado || 0, p.mu || 0]));
+  const mudou = cara(novo) !== cara(lista) || novo.some(p => !estados[p.id] || sig(NE[p.id]) !== sig(norm(estados[p.id])));
+  return {lista: novo, estados: NE, enviar, troca, mudou};
 }
 
 function distract(ans) {
@@ -1132,7 +1258,7 @@ function espelhoMake(c) {
    2. Estado e gravação
    ===================================================================== */
 let S = blank();
-let P = {v: 1, lista: []}, me = null, entered = false;
+let P = {v: 1, lista: [], fora: []}, me = null, entered = false;
 /* No endereço próprio cabem várias pessoas no mesmo aparelho, cada uma com a sua chave.
    No link do Claude o progresso é da conta: uma pessoa só, com o nome guardado junto do progresso. */
 const multi = () => typeof window !== 'undefined' && solo();
@@ -1146,7 +1272,7 @@ function saveLocal() {
   if (!k) return;
   try { localStorage.setItem(k, JSON.stringify(S)); } catch (e) { /* sem armazenamento: segue em memória */ }
 }
-function save() { S.up = Date.now(); saveLocal(); cloud.push(); }
+function save() { S.up = Date.now(); saveLocal(); cloud.push(); fam.push(); }
 function loadPerfis() {
   try { return normPerfis(JSON.parse(localStorage.getItem(PKEY))); } catch (e) { return normPerfis(null); }
 }
@@ -1175,6 +1301,7 @@ function criarPessoa(nome) {
   if (first) { try { old = localStorage.getItem(KEY); if (old) localStorage.setItem(nk, old); } catch (e) { old = null; } }
   P.lista.push(r.perfil); savePerfis();
   if (old) { try { if (localStorage.getItem(nk) === old && loadPerfis().lista.some(x => x.id === r.perfil.id)) localStorage.removeItem(KEY); } catch (e) { /* fica a cópia antiga, sem prejuízo */ } }
+  fam.sync();
   return r;
 }
 function renomear(nome) {
@@ -1182,12 +1309,14 @@ function renomear(nome) {
   if (!nome) return 'Escreva um nome.';
   if (!multi()) { S.cfg.nome = nome; save(); me = pessoas()[0]; return ''; }
   if (P.lista.some(x => x !== me && chave(x.nome) === chave(nome))) return 'Já existe alguém com esse nome aqui.';
-  me.nome = nome; savePerfis();
+  me.nome = nome; me.mu = Date.now(); savePerfis(); fam.push();
   return '';
 }
 function removerPessoa() {
   if (!multi() || !me) return;
   const k = keyFor(me);
+  /* aparelho ligado à família: deixa anotado, para a pessoa sair dos outros aparelhos também */
+  if (fam.on()) P.fora.push({id: me.id, nome: me.nome, t: Date.now()});
   P.lista = P.lista.filter(x => x !== me); savePerfis();
   try { localStorage.removeItem(k); } catch (e) { /* nada a apagar */ }
 }
@@ -1241,6 +1370,169 @@ const CLOUD_TEXT = {
   ligando: 'Conectando com a sua conta…',
   lento: 'A conta ainda não respondeu. O progresso fica guardado neste aparelho e sobe depois.',
   erro: 'Não foi possível salvar na conta agora. O progresso fica guardado neste aparelho.',
+};
+
+/* Família: liga este aparelho aos outros pelo código que veio no link.
+   FAM_BASE é o lugar na internet onde o progresso fica; vazio, tudo isto fica desligado e a página guarda só no aparelho. */
+const FAM_BASE = 'https://firestore.googleapis.com/v1/projects/sinapse-treino-adb29/databases/(default)/documents';
+const FKEY = 'sinapse.familia';
+async function famFetch(url, opt) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 12000);
+  try { return await fetch(url, Object.assign({cache: 'no-store', signal: ac.signal}, opt || {})); }
+  finally { clearTimeout(t); }
+}
+const fam = {
+  code: '', status: 'off', busy: false, again: false, last: 0, timer: 0, novo: false, outra: '',
+  pode() { return !!FAM_BASE && multi(); },
+  on() { return this.pode() && !!this.code; },
+  set(s) {
+    this.status = s;
+    const el = document.getElementById('fam-text');
+    if (el) el.textContent = FAM_TEXT[s] || '';
+  },
+  load() {
+    try { const c = localStorage.getItem(FKEY) || ''; this.code = FAM_RE.test(c) ? c : ''; } catch (e) { this.code = ''; }
+    if (this.on()) this.status = 'ligando';
+  },
+  ligar(c) {
+    this.code = c; this.outra = ''; this.last = 0;
+    try { localStorage.setItem(FKEY, c); } catch (e) { /* sem armazenamento: vale até fechar a página */ }
+    this.status = 'ligando';
+    this.sync();
+  },
+  desligar() {
+    this.code = ''; this.status = 'off'; this.novo = false; P.fora = []; savePerfis();
+    try { localStorage.removeItem(FKEY); } catch (e) { /* nada a apagar */ }
+  },
+  criar() {
+    const b = new Uint8Array(1);
+    this.ligar(famCodigo(() => { crypto.getRandomValues(b); return b[0]; }));
+  },
+  /* Código que chegou pelo link: liga na hora. Se o aparelho já é de outra família, pergunta antes. */
+  recebe(c) {
+    if (!c || !this.pode() || c === this.code) return;
+    if (this.code) { this.outra = c; return; }
+    this.novo = true;
+    this.ligar(c);
+  },
+  link() { return location.origin + location.pathname + '#f=' + this.code; },
+  url(id) { return FAM_BASE + '/familias/' + this.code + '/pessoas' + (id ? '/' + id : ''); },
+  async lista() {
+    const out = [];
+    let token = '';
+    for (let i = 0; i < 6; i++) {
+      const r = await famFetch(this.url() + '?pageSize=100' + (token ? '&pageToken=' + encodeURIComponent(token) : ''));
+      if (!r.ok) throw new Error('leitura ' + r.status);
+      const d = await r.json();
+      for (const x of d.documents || []) {
+        const j = x.fields && x.fields.j && x.fields.j.stringValue;
+        const p = typeof j === 'string' ? famLe(String(x.name || '').split('/').pop(), j) : null;
+        if (p) out.push(p);
+      }
+      token = d.nextPageToken || '';
+      if (!token) break;
+    }
+    return out;
+  },
+  async um(id) {
+    const r = await famFetch(this.url(id));
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('leitura ' + r.status);
+    const x = await r.json(), j = x.fields && x.fields.j && x.fields.j.stringValue;
+    return typeof j === 'string' ? famLe(id, j) : null;
+  },
+  async grava(id, corpo) {
+    const r = await famFetch(this.url(id), {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({fields: {j: {stringValue: JSON.stringify(corpo)}}})});
+    if (!r.ok) throw new Error('gravação ' + r.status);
+  },
+  /* Conferência completa: lê todos, junta com o que está no aparelho e sobe o que faltar na internet. */
+  async sync() {
+    if (!this.on()) return;
+    if (this.busy) { this.again = true; return; }
+    this.busy = true;
+    const code = this.code;
+    let ok = false;
+    try {
+      do {
+        this.again = false;
+        const remota = await this.lista();
+        if (code !== this.code) break;
+        const estados = {};
+        for (const p of P.lista) estados[p.id] = me && p.id === me.id ? S : readState(KEY + '.' + p.id);
+        const r = famJunta(P.lista, estados, remota, P.fora, Date.now());
+        const eu = me ? (r.troca[me.id] || me.id) : '';
+        /* no meio de um jogo ninguém some: se a pessoa saiu em outro aparelho, isso vale na próxima conferência */
+        if (me && current && !r.lista.some(p => p.id === eu)) { ok = true; break; }
+        if (r.mudou) {
+          const antes = new Set(P.lista.map(p => p.id));
+          for (const p of r.lista) {
+            antes.delete(p.id);
+            try { localStorage.setItem(KEY + '.' + p.id, JSON.stringify(r.estados[p.id])); } catch (e) { /* sem armazenamento: segue em memória */ }
+          }
+          for (const id of antes) { try { localStorage.removeItem(KEY + '.' + id); } catch (e) { /* nada a apagar */ } }
+          P.lista = r.lista;
+          if (me) {
+            me = P.lista.find(p => p.id === eu) || null;
+            if (me) S = r.estados[me.id]; else { entered = false; S = blank(); }
+          }
+          savePerfis();
+        }
+        const fora = P.fora.map(f => f.id);
+        for (const id in r.enviar) { await this.grava(id, r.enviar[id]); if (code !== this.code) break; }
+        if (code === this.code && fora.length) { P.fora = P.fora.filter(f => !fora.includes(f.id)); savePerfis(); }
+        ok = true;
+        if (r.mudou) refresh();
+      } while (this.again && code === this.code);
+    } catch (e) { ok = false; }
+    this.busy = false;
+    if (code !== this.code) return;
+    if (ok) this.last = Date.now();
+    const antes = this.status;
+    this.set(ok ? 'ok' : 'erro');
+    if (!entered && antes !== this.status) refresh();
+  },
+  /* Depois de cada rodada: lê o registro de quem jogou, junta e sobe. Só o dele, para gastar pouca internet. */
+  push() {
+    if (!this.on() || !me) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.envia(), 900);
+  },
+  async envia() {
+    if (!this.on() || !me) return;
+    if (this.busy) { this.again = true; return; }
+    this.busy = true;
+    const code = this.code, id = me.id;
+    let ok = false, tudo = false;
+    try {
+      const r = await this.um(id);
+      if (code === this.code && me && me.id === id) {
+        if (r && r.fim) tudo = true;
+        else {
+          if (r) {
+            const m = merge(S, r.s);
+            if (sig(m) !== sig(S)) { S = m; saveLocal(); refresh(); }
+          }
+          await this.grava(id, famCorpo(me, S));
+        }
+        ok = true;
+      }
+    } catch (e) { ok = false; }
+    this.busy = false;
+    if (code !== this.code) return;
+    this.set(ok ? 'ok' : 'erro');
+    if (tudo || this.again) this.sync();
+  },
+  /* Voltou para a página ou a internet voltou: confere de novo, sem atrapalhar quem está jogando. */
+  acorda(min) {
+    if (!this.on() || current || Date.now() - this.last < (min || 0)) return;
+    this.sync();
+  },
+};
+const FAM_TEXT = {
+  off: 'Hoje o progresso fica só neste aparelho. Com o link da família, ele acompanha você no tablet, no telefone e no computador.',
+  ligando: 'Conectando com a família…',
+  ok: 'Este aparelho está ligado à família. O progresso fica guardado aqui e na internet, e vale em todo aparelho ligado.',
+  erro: 'Sem internet agora. O progresso fica guardado neste aparelho e sobe sozinho quando a internet voltar.',
 };
 
 const ORDER = ['foco', 'torre', 'seq', 'anagrama', 'pares', 'cores', 'cofre', 'desliza', 'olho', 'lista', 'sudoku', 'rastro', 'intruso', 'labirinto', 'calc', 'resta', 'trilha', 'inverso', 'logica', 'espelho'];
@@ -2730,22 +3022,42 @@ function resumoDe(s) {
   return [e.nome + ' · nível ' + g.n, plays + (plays === 1 ? ' rodada' : ' rodadas') + (st > 1 ? ' · ' + st + ' dias seguidos' : '')];
 }
 function entrar(p) {
-  me = p; gateForm = false;
+  me = p; gateForm = false; fam.novo = false;
   if (multi()) S = loadLocal();
   entered = true;
   audioInit();
   render();
+  fam.acorda(20000);
 }
 function sair() {
-  entered = false; gateForm = false; askReset = false; askDel = false;
+  entered = false; gateForm = false; askReset = false; askDel = false; askLink = false; askOff = false;
   if (multi()) { me = null; S = blank(); }
   render();
+  if (P.fora.length) fam.sync(); else fam.acorda(5000);
 }
 function viewGate() {
-  const many = multi(), lista = pessoas(), form = gateForm || !lista.length;
+  const many = multi(), lista = pessoas(), ligado = fam.on();
+  /* aparelho recém-ligado: espera os nomes da família chegarem antes de pedir um nome novo */
+  const espera = ligado && !lista.length && !gateForm && fam.status === 'ligando';
+  const form = !espera && (gateForm || !lista.length);
   const canvas = h('canvas', {'aria-hidden': 'true'});
-  let body;
-  if (form) {
+  let body, aviso = null;
+  if (fam.outra) {
+    aviso = h('section', {class: 'namebox'},
+      h('p', null, h('b', null, 'Este link é de outra família.'), ' Este aparelho já está ligado a uma. Quer trocar?'),
+      h('div', {class: 'actions'},
+        h('button', {class: 'btn-primary', onclick: () => { const c = fam.outra; fam.novo = true; fam.ligar(c); render(); }}, 'Trocar'),
+        h('button', {class: 'btn-quiet', onclick: () => { fam.outra = ''; render(); }}, 'Deixar como está')));
+  } else if (fam.novo && ligado && fam.status !== 'ligando') {
+    aviso = h('p', {class: 'gate-ok', role: 'status'}, fam.status === 'erro'
+      ? 'Aparelho ligado à família, mas a internet não respondeu agora. Os nomes aparecem quando ela voltar.'
+      : lista.length ? 'Pronto! Este aparelho está ligado à família. É só tocar no seu nome.' : 'Pronto! Este aparelho está ligado à família. Escreva o seu nome para começar.');
+  }
+  if (espera) {
+    body = h('section', {class: 'who-sec'},
+      h('h2', {role: 'status'}, 'Buscando os nomes da família…'),
+      h('button', {class: 'btn-quiet', onclick: () => { gateForm = true; render(); const el = document.getElementById('nome'); if (el) el.focus(); }}, 'Entrar com um nome novo'));
+  } else if (form) {
     const err = h('p', {class: 'err', role: 'alert'});
     const input = h('input', {class: 'field', id: 'nome', name: 'nome', type: 'text', maxlength: NOME_MAX, autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'go', placeholder: 'Seu nome'});
     const go = () => {
@@ -2761,7 +3073,7 @@ function viewGate() {
       h('div', {class: 'actions'},
         h('button', {class: 'btn-primary big', onclick: go}, 'Entrar'),
         lista.length ? h('button', {class: 'btn-quiet', onclick: () => { gateForm = false; render(); }}, 'Voltar') : null),
-      h('p', {class: 'muted'}, many ? 'Sem senha. O nome e o progresso ficam guardados só neste aparelho.' : 'Sem senha. O nome e o progresso ficam na sua conta.'));
+      h('p', {class: 'muted'}, ligado ? 'Sem senha. O nome e o progresso valem em todo aparelho ligado à família.' : many ? 'Sem senha. O nome e o progresso ficam guardados só neste aparelho.' : 'Sem senha. O nome e o progresso ficam na sua conta.'));
   } else {
     body = h('section', {class: 'who-sec'},
       h('h2', null, many ? 'Quem vai treinar?' : 'Pronto para treinar?'),
@@ -2772,12 +3084,12 @@ function viewGate() {
         }),
         many && lista.length < PMAX ? h('button', {class: 'wcard new', onclick: () => { gateForm = true; render(); const el = document.getElementById('nome'); if (el) el.focus(); }},
           h('span', {class: 'ava plus', 'aria-hidden': 'true'}, '+'), h('span', null, h('b', null, 'Novo jogador'), h('small', null, 'Cada pessoa tem a sua jornada'))) : null),
-      h('p', {class: 'gate-foot'}, many ? 'Sem senha: é só tocar no seu nome. Cada pessoa tem os seus níveis e a sua jornada.' : 'Sem senha: é só tocar no seu nome.'));
+      h('p', {class: 'gate-foot'}, ligado ? 'Sem senha: é só tocar no seu nome. O progresso acompanha você em todo aparelho ligado à família.' : many ? 'Sem senha: é só tocar no seu nome. Cada pessoa tem os seus níveis e a sua jornada.' : 'Sem senha: é só tocar no seu nome.'));
   }
   const root = h('div', {class: 'gate'}, canvas, h('div', {class: 'gate-in'}, h('div', {class: 'gate-box'},
     h('header', {class: 'hero'}, svg(MARK, '0 0 32 32', 'aria-hidden="true"'), h('h1', null, 'SINAPSE'),
       h('p', null, 'Jogos para treinar atenção, memória e raciocínio. Uma conexão de cada vez.')),
-    body)));
+    aviso, body)));
   app.replaceChildren(root);
   net = neural(canvas);
   root.addEventListener('pointerdown', e => {
@@ -2943,15 +3255,59 @@ function viewProg() {
       h('p', {class: 'note', style: 'margin-top:16px'}, 'Como ler: o nível sobe com 85% de acerto ou mais, fica igual entre 60% e 84% e desce abaixo de 60%. A linha tracejada marca os 85%. Assim cada jogo fica sempre no limite do que dá para fazer, sem ficar fácil nem impossível.')));
 }
 
-let askReset = false, askDel = false;
+let askReset = false, askDel = false, askLink = false, askOff = false;
+/* Ajustes: criar o link da família, mandar para os outros aparelhos ou ligar este por um link que já existe. */
+function famRow() {
+  if (!fam.pode()) return null;
+  const msg = h('p', {class: 'okmsg', role: 'status'});
+  if (!fam.on()) {
+    const campo = h('input', {class: 'field sm link', id: 'fam-link', name: 'link', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'Cole o link aqui', 'aria-label': 'Link da família'});
+    const liga = () => {
+      const c = famDoTexto(campo.value);
+      if (!c) { msg.className = 'err'; msg.textContent = 'Esse não parece o link da família. Cole o link inteiro.'; return; }
+      askLink = false; fam.ligar(c); render();
+    };
+    campo.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); liga(); } });
+    return h('div', {class: 'row'},
+      h('div', null, h('h3', null, 'Usar em outros aparelhos'), h('p', {id: 'fam-text'}, FAM_TEXT.off), msg),
+      askLink
+        ? h('div', {class: 'actions'}, campo,
+            h('button', {class: 'btn-primary', onclick: liga}, 'Ligar este aparelho'),
+            h('button', {class: 'btn-quiet', onclick: () => { askLink = false; render(); }}, 'Cancelar'))
+        : h('div', {class: 'actions'},
+            h('button', {class: 'btn-primary', onclick: () => { fam.criar(); render(); }}, 'Criar o link da família'),
+            h('button', {class: 'btn-quiet', onclick: () => { askLink = true; askReset = false; askDel = false; render(); const el = document.getElementById('fam-link'); if (el) el.focus(); }}, 'Já tenho um link')));
+  }
+  const caixa = h('input', {class: 'field sm link', id: 'fam-link', type: 'text', readonly: true, value: fam.link(), 'aria-label': 'Link da família', onclick: e => e.target.select()});
+  const copia = async () => {
+    try { await navigator.clipboard.writeText(fam.link()); msg.textContent = 'Link copiado. Agora é só colar na conversa com a pessoa.'; }
+    catch (e) { caixa.select(); msg.textContent = 'Segure o dedo no link abaixo e escolha Copiar.'; }
+  };
+  const envia = async () => {
+    try { await navigator.share({title: 'Sinapse', text: 'Abra este link uma vez. Depois é só tocar no seu nome.', url: fam.link()}); }
+    catch (e) { if (!e || e.name !== 'AbortError') copia(); }
+  };
+  return h('div', {class: 'row'},
+    h('div', null, h('h3', null, 'Usar em outros aparelhos'), h('p', {id: 'fam-text'}, FAM_TEXT[fam.status] || FAM_TEXT.ok),
+      h('p', null, askOff ? 'Este aparelho deixa de acompanhar a família. O que já está nele continua nele, e dá para ligar de novo abrindo o link.' : 'Mande o link para quem vai jogar. A pessoa abre uma vez e o aparelho dela fica ligado. Quem tem o link entra: mande só para a família.'), msg),
+    askOff
+      ? h('div', {class: 'actions'},
+          h('button', {class: 'btn-danger', onclick: () => { askOff = false; fam.desligar(); render(); }}, 'Sim, desligar'),
+          h('button', {class: 'btn-quiet', onclick: () => { askOff = false; render(); }}, 'Cancelar'))
+      : h('div', {class: 'actions'},
+          navigator.share ? h('button', {class: 'btn-primary', onclick: envia}, 'Enviar o link') : null,
+          h('button', {class: navigator.share ? 'btn-quiet' : 'btn-primary', onclick: copia}, 'Copiar o link'),
+          h('button', {class: 'btn-quiet', onclick: () => { askOff = true; askReset = false; askDel = false; render(); }}, 'Desligar este aparelho')),
+    askOff ? null : caixa);
+}
 function viewCfg() {
-  const many = multi();
+  const many = multi(), ligado = fam.on();
   const nome = h('input', {class: 'field sm', id: 'cfg-nome', name: 'nome', type: 'text', maxlength: NOME_MAX, autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', value: me.nome});
   const nomeMsg = h('p', {class: 'err', role: 'status'});
   const salvaNome = () => { const m = renomear(nome.value); if (m) nomeMsg.textContent = m; else render(); };
   nome.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); salvaNome(); } });
   const delRow = !many ? null : h('div', {class: 'row'},
-    h('div', null, h('h3', null, 'Remover ' + me.nome + ' deste aparelho'), h('p', null, askDel ? 'Isso apaga o nome e todo o progresso de ' + me.nome + ' neste aparelho. Não dá para desfazer.' : 'Tira o nome da tela de entrada e apaga o progresso dessa pessoa.')),
+    h('div', null, h('h3', null, 'Remover ' + me.nome + (ligado ? ' da família' : ' deste aparelho')), h('p', null, askDel ? 'Isso apaga o nome e todo o progresso de ' + me.nome + (ligado ? ' em todos os aparelhos da família.' : ' neste aparelho.') + ' Não dá para desfazer.' : 'Tira o nome da tela de entrada e apaga o progresso dessa pessoa' + (ligado ? ', em todos os aparelhos da família.' : '.'))),
     askDel
       ? h('div', {class: 'actions'},
           h('button', {class: 'btn-danger', onclick: () => { removerPessoa(); sair(); }}, 'Sim, remover'),
@@ -2970,8 +3326,8 @@ function viewCfg() {
       h('div', {class: 'row'}, h('div', null, h('h3', null, h('label', {for: 'cfg-nome'}, 'Seu nome')), h('p', null, 'É como você aparece na tela de entrada.'), nomeMsg), nome, h('button', {class: 'btn-quiet', onclick: salvaNome}, 'Salvar nome')),
       many ? h('div', {class: 'row'}, h('div', null, h('h3', null, 'Outra pessoa vai treinar?'), h('p', null, 'Cada pessoa entra com o próprio nome e tem a sua jornada.')), h('button', {class: 'btn-quiet', onclick: sair}, 'Trocar de pessoa')) : null,
       h('div', {class: 'row'}, h('div', null, h('h3', null, 'Som'), h('p', null, 'Um toque curto no acerto e no erro. Pode desligar se incomodar.')), som),
-      h('div', {class: 'row'}, h('div', null, h('h3', null, 'Onde o progresso fica'), h('p', {id: 'cloud-text'}, CLOUD_TEXT[cloud.status] || CLOUD_TEXT.local))),
-      h('div', {class: 'row'}, h('div', null, h('h3', null, 'Recomeçar do zero'), h('p', null, askReset ? (many ? 'Isso apaga níveis, XP e histórico de ' + me.nome + ' neste aparelho. Não dá para desfazer.' : 'Isso apaga níveis, XP e histórico em todos os aparelhos desta conta. Não dá para desfazer.') : 'Apaga níveis, XP e histórico de ' + me.nome + '. O nome continua.')), resetRow),
+      famRow() || h('div', {class: 'row'}, h('div', null, h('h3', null, 'Onde o progresso fica'), h('p', {id: 'cloud-text'}, CLOUD_TEXT[cloud.status] || CLOUD_TEXT.local))),
+      h('div', {class: 'row'}, h('div', null, h('h3', null, 'Recomeçar do zero'), h('p', null, askReset ? (many ? 'Isso apaga níveis, XP e histórico de ' + me.nome + (ligado ? ' em todos os aparelhos da família.' : ' neste aparelho.') + ' Não dá para desfazer.' : 'Isso apaga níveis, XP e histórico em todos os aparelhos desta conta. Não dá para desfazer.') : 'Apaga níveis, XP e histórico de ' + me.nome + '. O nome continua.')), resetRow),
       delRow,
       installRow()),
     h('section', {class: 'panel'},
@@ -2983,7 +3339,7 @@ function viewCfg() {
 
 /* Redesenha sem atrapalhar quem está digitando o nome na entrada. */
 function refresh() {
-  if (current) return;
+  if (current || (app && app.querySelector('.game'))) return;
   const el = entered ? null : document.getElementById('nome');
   if (el && (el.value || document.activeElement === el)) return;
   render();
@@ -2999,13 +3355,29 @@ function render() {
 /* =====================================================================
    7. Início
    ===================================================================== */
+/* O link da família traz o código depois do #. Ele é guardado no aparelho e sai do endereço, para não ficar à mostra. */
+function famHash() {
+  if (!/^#f=/.test(location.hash)) return false;
+  const c = famDoTexto(location.hash);
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* o endereço fica como está */ }
+  fam.recebe(c);
+  return true;
+}
 function start() {
   app = document.getElementById('app');
   P = loadPerfis();
+  fam.load();
+  famHash();
   S = loadLocal();
   if (solo()) soloSetup();
   render();
-  addEventListener('hashchange', () => { askReset = false; askDel = false; refresh(); });
+  if (!fam.busy) fam.sync();
+  addEventListener('hashchange', () => {
+    if (famHash()) { if (!entered) render(); return; }
+    askReset = false; askDel = false; askLink = false; askOff = false; refresh();
+  });
+  addEventListener('online', () => fam.acorda(0));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fam.acorda(60000); });
   /* chegou progresso da conta: o nome vem junto */
   onRemote = () => { if (me && !multi()) me = pessoas()[0] || me; refresh(); };
   cloud.onchange = () => { const el = document.getElementById('cloud-text'); if (el) el.textContent = CLOUD_TEXT[cloud.status] || CLOUD_TEXT.local; };
