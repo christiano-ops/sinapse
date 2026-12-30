@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0e1524">
 <meta name="robots" content="noindex">
 <title>Sinapse treino mental</title>
-<meta name="claude:search" content="Sinapse é um aplicativo de treino mental em português, feito para tablet. A pessoa joga treze jogos curtos de atenção, memória, velocidade, controle, planejamento e raciocínio, entre eles clássicos como Torre de Hanói, jogo da memória, quebra-cabeça de deslizar, sudoku, labirinto e trilha, com trinta níveis que sobem conforme o acerto. A pessoa entra só com o nome, sem senha, e cada uma tem a sua jornada de evolução em sete etapas. O treino é contínuo, sem limite de rodadas, com pontos de experiência, sequência de dias e uma tela de evolução com gráficos. A tela de entrada mostra uma rede de neurônios animada. Visual escuro em azul noite com destaque âmbar. Também chamado de treino cognitivo ou brain training.">
+<meta name="claude:search" content="Sinapse é um aplicativo de treino mental em português, feito para tablet. A pessoa joga vinte jogos curtos de atenção, memória, linguagem, velocidade, controle, planejamento e raciocínio, entre eles clássicos como Torre de Hanói, jogo da memória, quebra-cabeça de deslizar, sudoku, labirinto, trilha, anagrama, resta um e lista de compras, com trinta níveis que sobem conforme o acerto. A pessoa entra só com o nome, sem senha, e cada uma tem a sua jornada de evolução em sete etapas. O treino é contínuo, sem limite de rodadas, com pontos de experiência, sequência de dias e uma tela de evolução com gráficos. A tela de entrada mostra uma rede de neurônios animada. Visual escuro em azul noite com destaque âmbar. Também chamado de treino cognitivo ou brain training.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
@@ -124,6 +124,7 @@ a{color:inherit;text-decoration:none}
 .g-title{flex:1;min-width:0;font-size:16px;color:var(--muted)}
 .g-title strong{font:700 16px/1 var(--font-display);color:var(--text);margin-right:8px}
 .g-step{font-weight:600;color:var(--muted);white-space:nowrap}
+@media (max-width:480px){.g-step{display:none}}
 .g-prog{height:6px;background:var(--surface);flex:none}
 .g-prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
 .stage{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:20px}
@@ -140,7 +141,7 @@ a{color:inherit;text-decoration:none}
 .hint{font-size:18px;font-weight:600;text-align:center;min-height:1.45em}
 .hint.dim{color:var(--muted);font-weight:400;font-size:15px}
 
-.board{display:flex;flex-direction:column;align-items:center;gap:18px;width:100%;max-width:560px}
+.board{display:flex;flex-direction:column;align-items:center;gap:18px;width:100%;max-width:560px;margin:auto}
 .grid{display:grid;gap:10px;width:min(100%,58vh,520px);aspect-ratio:1}
 .g3{grid-template-columns:repeat(3,1fr)}
 .g4{grid-template-columns:repeat(4,1fr)}
@@ -242,6 +243,91 @@ a{color:inherit;text-decoration:none}
 }
 .dot.done{background:var(--good);border-color:var(--good);color:var(--bg)}
 .dot.bad{background:var(--bad);border-color:var(--bad)}
+
+/* ---------- jogos novos ---------- */
+.board.tight{gap:12px}
+.tools{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.tools button:disabled{opacity:.4}
+
+.ltr-row{display:flex;gap:8px;justify-content:center;width:100%}
+.ltr{
+  flex:0 1 64px;aspect-ratio:1;min-width:0;padding:0;display:grid;place-items:center;
+  border-radius:14px;background:var(--raise);border:2px solid var(--line);
+  font:700 clamp(20px,5vw,30px)/1 var(--font-display);font-style:normal;
+}
+.ltr.slot{background:var(--bg);border-style:dashed}
+.ltr.slot.full{background:var(--surface);border-style:solid;border-color:var(--accent)}
+.ltr.used{opacity:.12;pointer-events:none}
+.ltr-row.good .ltr{border-color:var(--good);color:var(--good)}
+.ltr-row.bad .ltr{border-color:var(--bad);color:var(--bad)}
+
+.vault{
+  width:100%;min-height:64px;max-height:min(34vh,280px);overflow:auto;display:flex;flex-direction:column;gap:8px;
+  padding:12px;border-radius:16px;background:var(--surface);border:1px solid var(--line);
+}
+.vault .hint{margin:auto}
+.vrow{display:flex;align-items:center;gap:8px;width:100%}
+.vrow.now{padding:0 13px}
+.vrow .n{flex:none;width:30px;color:var(--muted);font-weight:700;font-size:14px}
+.vdot{
+  flex:none;width:clamp(30px,7vw,40px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;
+  font:700 16px/1 var(--font-display);font-style:normal;color:#10131c;
+}
+.vdot.empty{border:2px dashed var(--line)}
+.vrow small{flex:1;min-width:0;text-align:right;color:var(--muted);font-size:14px;line-height:1.3}
+.vrow small b{color:var(--text);font-size:16px}
+.vpal{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.vpal button{
+  width:clamp(48px,12vw,60px);aspect-ratio:1;border-radius:50%;border:3px solid rgba(0,0,0,.28);
+  font:700 22px/1 var(--font-display);color:#10131c;
+}
+.vpal button:active{transform:scale(.94)}
+.vpal button:disabled{opacity:.22}
+
+.rgrid{display:grid;gap:6px;width:min(100%,56vh,460px);aspect-ratio:1}
+.rc{position:relative;min-width:0;min-height:0;padding:0;border-radius:50%;background:var(--surface);border:2px solid var(--line)}
+.rc.off{visibility:hidden}
+.rc.has::after{content:"";position:absolute;inset:14%;border-radius:50%;background:var(--accent)}
+.rc.sel{border-color:var(--text)}
+.rc.sel::after{background:var(--text)}
+.rc.to{border-color:var(--good);border-style:dashed}
+.rc.to::after{content:"";position:absolute;inset:36%;border-radius:50%;background:var(--good);opacity:.7}
+.rc.bad{border-color:var(--bad)}
+
+.cell.fig{padding:15%}
+.cell.fig svg{width:100%;height:100%}
+.cell.is{border-color:var(--good);box-shadow:0 0 0 3px var(--good)}
+.cell.miss{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad)}
+
+.slist{
+  list-style:none;margin:0;padding:18px 26px;display:grid;grid-auto-flow:column;gap:10px 40px;
+  border-radius:18px;background:var(--surface);border:1px solid var(--line);
+  font-size:clamp(20px,3.4vh,26px);font-weight:600;
+}
+.slist li::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--accent);margin-right:12px;vertical-align:middle}
+.wopts{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;width:100%}
+.wopt{
+  min-height:54px;padding:8px 12px;border-radius:14px;background:var(--surface);border:2px solid var(--line);
+  font-weight:600;font-size:17px;line-height:1.2;
+}
+.wopt.on{border-color:var(--accent);background:var(--raise);color:var(--accent)}
+.wopt.bad{border-color:var(--bad)}
+.wopt.is-right{border-color:var(--good);color:var(--good)}
+.wopt.is-wrong{border-color:var(--bad);color:var(--bad);text-decoration:line-through}
+.wopt.is-missed{border-color:var(--good);border-style:dashed}
+
+.bigdig{font:700 clamp(96px,30vh,190px)/1 var(--font-display);color:var(--accent);min-height:1em}
+.pad.p5{display:grid;grid-template-columns:repeat(5,auto)}
+.pad.p5 button{width:clamp(54px,15vw,76px);height:clamp(54px,10vh,70px)}
+
+.mcq.figs{gap:16px}
+.mcq.figs .mcq-opts{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mcq.figs .opt{padding:10px}
+.figsvg{display:block;margin:auto;width:min(100%,22vh,130px)}
+.fig-q{display:flex;flex-direction:column;align-items:center;gap:10px}
+.fig-q .figsvg{width:min(30vh,170px)}
+.fig-q span{font:600 17px/1.3 var(--font-body);color:var(--muted)}
+@media (max-width:420px){.mcq.figs .mcq-opts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* ---------- resultado ---------- */
 .res-n{font:700 clamp(64px,14vw,104px)/1 var(--font-display)}
@@ -824,6 +910,224 @@ function trilhaPos(count) {
   }));
 }
 
+/* ---------- Jogos novos: regras puras ---------- */
+
+/* Anagrama. Palavras sem acento, separadas por assunto. A dica do assunto evita resposta dupla. */
+const ANAG = {
+  'um animal': 'GATO PATO SAPO RATO LOBO URSO FOCA GALO VACA MICO PERU ANTA PEIXE TIGRE ZEBRA COBRA CABRA PORCO POMBO GANSO CISNE GRILO POLVO BURRO COELHO CAVALO MACACO GIRAFA BALEIA ABELHA CAMELO OVELHA TUCANO CORUJA ARANHA RAPOSA GALINHA FORMIGA PINGUIM GAIVOTA LAGARTO MORCEGO BEZERRO LAGOSTA MINHOCA PANTERA CANGURU ESQUILO CACHORRO ELEFANTE GOLFINHO PAPAGAIO LEOPARDO MOSQUITO CARNEIRO',
+  'uma comida ou bebida': 'BOLO SUCO SOPA PERA COCO CAJU FIGO ALHO KIWI NATA DOCE ARROZ LEITE MILHO CARNE MANGA AMORA TORTA PIZZA COUVE MOLHO QUIBE PUDIM SALSA AVEIA QUEIJO BANANA TOMATE BATATA SALADA PEPINO ALFACE CEBOLA GOIABA PIPOCA FRANGO AZEITE PASTEL EMPADA LARANJA ABACAXI MORANGO CENOURA SORVETE FARINHA TAPIOCA COXINHA LASANHA ABACATE REPOLHO MANTEIGA MELANCIA BISCOITO PANQUECA GELATINA MEXERICA MOSTARDA AZEITONA PRESUNTO RABANETE',
+  'uma coisa da casa': 'MESA CAMA COPO FACA MURO SALA TETO VASO RALO PISO VELA BULE PORTA PRATO GARFO CHAVE BALDE LIVRO JARRA FORNO TELHA VARAL JANELA TAPETE PANELA COLHER ESCADA QUARTO TOALHA GAVETA FILTRO TANQUE TALHER PAREDE QUADRO TOMADA CADEIRA ESPELHO TELHADO COZINHA CORTINA GARAGEM VARANDA QUINTAL ESTANTE BANHEIRO COBERTOR VASSOURA POLTRONA CHUVEIRO TORNEIRA CORREDOR ALMOFADA TRAVESSA',
+  'algo da natureza': 'FLOR LAGO MATA ILHA ONDA NEVE FOGO RAIO RAIZ MATO LAMA GELO CHUVA VENTO NUVEM PRAIA PEDRA FOLHA TERRA AREIA MONTE CAMPO GALHO GRAMA SERRA BRISA JARDIM OCEANO PLANTA COLINA RIACHO BOSQUE TRONCO ESPUMA ESTRELA PLANETA DESERTO SEMENTE CAVERNA ORVALHO NEBLINA GRANIZO ROSEIRA FLORESTA MONTANHA NASCENTE PALMEIRA PINHEIRO GIRASSOL',
+  'uma parte do corpo': 'DEDO OLHO BOCA UNHA PELE COXA NUCA PERNA NARIZ DENTE OMBRO ROSTO PEITO TESTA PULSO BARBA PALMA ORELHA CABELO JOELHO COSTAS QUEIXO BIGODE BARRIGA CINTURA QUADRIL COSTELA COTOVELO GARGANTA BOCHECHA',
+  'uma roupa ou enfeite': 'MEIA LUVA SAIA BOTA ANEL BLUSA BOLSA CINTO GORRO TERNO COLAR SAPATO CASACO CAMISA PIJAMA BRINCO COLETE VESTIDO BERMUDA CHINELO GRAVATA JAQUETA MOLETOM CAMISETA CACHECOL PULSEIRA',
+  'um lugar': 'LOJA FEIRA PONTE HOTEL PORTO BANCO CLUBE MUSEU ESCOLA IGREJA CIDADE PARQUE TEATRO CINEMA MERCADO PADARIA ESTRADA FAZENDA HOSPITAL LIVRARIA ACADEMIA',
+};
+const ANAG_W = [];
+for (const cat in ANAG) for (const w of ANAG[cat].split(' ')) ANAG_W.push({w, cat});
+const ANAG_SET = new Set(ANAG_W.map(x => x.w));
+const ANAG_FEIO = /CU|PUTA|FODA|PICA|BOSTA|MERDA|PORRA|XOTA|BUNDA/;
+const ANAG_BANDS = [[1, 4, 4], [5, 9, 5], [10, 15, 6], [16, 21, 7], [22, 30, 8]];
+function anagCfg(L) {
+  const [a, b, len] = ANAG_BANDS.find(x => L <= x[1]);
+  return {len, n: len >= 7 ? 5 : 6, limit: Math.round((10 + len * 4) * (1 - 0.35 * (L - a) / (b - a))) * 1000};
+}
+const anagPick = (len, n) => shuffle(ANAG_W.filter(x => x.w.length === len)).slice(0, n);
+/* Embaralha as letras sem repetir a própria palavra, outra palavra da lista ou algo feio. */
+function anagMix(w) {
+  let m = w.split(''), best = null;
+  for (let i = 0; i < 80; i++) {
+    m = shuffle(m);
+    const s = m.join('');
+    if (s === w) continue;
+    best = m;
+    if (!ANAG_FEIO.test(s) && !ANAG_SET.has(s)) break;
+  }
+  return best || w.split('').reverse();
+}
+/* Vale a palavra sorteada ou outra do mesmo assunto com as mesmas letras (PRATO e PORTA). */
+const anagOk = (guess, it) => guess === it.w || ANAG_W.some(x => x.cat === it.cat && x.w === guess);
+
+/* Cofre: descobrir a combinação pelas pistas. Faixas: até o nível, casas, cores, repete, meta de tentativas. */
+const COFRE_BANDS = [[3, 3, 4, false, 5], [7, 3, 5, false, 6], [12, 4, 5, false, 6], [17, 4, 6, false, 7], [23, 4, 6, true, 7], [30, 5, 6, true, 8]];
+function cofreCfg(L) {
+  const [, p, k, rep, par] = COFRE_BANDS.find(x => L <= x[0]);
+  return {p, k, rep, par, max: par + 4, limit: clamp((par + 4) * 26, 150, 300) * 1000};
+}
+const cofreMake = (p, k, rep) => rep ? range(0, p).map(() => rnd(0, k - 1)) : shuffle(range(0, k)).slice(0, p);
+/* lugar: cor certa na casa certa. cor: cor certa na casa errada. */
+function cofrePista(sec, g) {
+  let lugar = 0, cor = 0;
+  const a = {}, b = {};
+  sec.forEach((v, i) => { if (g[i] === v) lugar++; else { a[v] = (a[v] || 0) + 1; b[g[i]] = (b[g[i]] || 0) + 1; } });
+  for (const v in a) cor += Math.min(a[v], b[v] || 0);
+  return {lugar, cor};
+}
+const cofreNota = (t, par) => t <= par ? 1 : Math.max(0.5, 1 - 0.12 * (t - par));
+
+/* Resta um. Casas: -1 fora do tabuleiro, 0 vazia, 1 com peça. */
+const QUATRO = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+function restaCfg(L) {
+  const n = L <= 6 ? 4 : L <= 16 ? 5 : 7;
+  const pegs = L <= 6 ? 3 + (L >> 1) : L <= 16 ? 6 + ((L - 7) >> 1) : 10 + ((L - 17) >> 1);
+  return {n, cross: L > 16, pegs, limit: clamp(pegs * 15, 50, 270) * 1000};
+}
+const restaVazio = (n, cross) => range(0, n * n).map(i => { const x = i % n, y = (i / n) | 0; return cross && (x < 2 || x > 4) && (y < 2 || y > 4) ? -1 : 0; });
+/* Saltos em linha reta a partir de cada peça: [de, por cima de, para]. "meio" e "fim" dizem o que tem de haver nas duas casas. */
+function restaSaltos(st, n, meio, fim) {
+  const out = [];
+  st.forEach((v, i) => {
+    if (v !== 1) return;
+    const x = i % n, y = (i / n) | 0;
+    for (const [dx, dy] of QUATRO) {
+      const x2 = x + 2 * dx, y2 = y + 2 * dy;
+      if (x2 < 0 || y2 < 0 || x2 >= n || y2 >= n) continue;
+      const m = i + dy * n + dx, t = i + 2 * (dy * n + dx);
+      if (st[m] === meio && st[t] === fim) out.push([i, m, t]);
+    }
+  });
+  return out;
+}
+const restaJogadas = (st, n) => restaSaltos(st, n, 1, 0);
+function restaJoga(st, mv) { st[mv[0]] = 0; st[mv[1]] = 0; st[mv[2]] = 1; }
+/* Monta de trás para frente: começa com uma peça só e desfaz saltos. Assim sempre tem solução. */
+function restaMake(n, cross, pegs) {
+  for (;;) {
+    const st = restaVazio(n, cross), sol = [];
+    st[pick(range(0, n * n).filter(i => st[i] === 0))] = 1;
+    while (sol.length < pegs - 1) {
+      const cand = restaSaltos(st, n, 0, 0);
+      if (!cand.length) break;
+      const [a, m, t] = pick(cand);
+      st[a] = 0; st[m] = 1; st[t] = 1;
+      sol.unshift([t, m, a]);
+    }
+    if (sol.length === pegs - 1) return {st, sol};
+  }
+}
+const restaNota = (undos, restarts) => Math.max(0.6, 1 - 0.03 * undos - 0.1 * restarts);
+
+/* Intruso: todas as figuras são iguais, menos uma. Quanto mais alto o nível, mais sutil a diferença. */
+const INTRUSO_TXT = {forma: 'a forma', cor: 'a cor', giro: 'a inclinação', tamanho: 'o tamanho', tom: 'o tom da cor'};
+function intrusoCfg(L) {
+  const side = L < 4 ? 3 : L < 10 ? 4 : L < 19 ? 5 : 6;
+  const kinds = L < 3 ? ['forma'] : L < 6 ? ['forma', 'cor'] : L < 10 ? ['cor', 'giro', 'tamanho'] : ['giro', 'tamanho', 'tom'];
+  const d = clamp((L - 6) / 24, 0, 1);
+  return {side, kinds, giro: Math.round(45 - 30 * d), tam: Math.round(68 + 20 * d) / 100, tom: Math.round(50 - 30 * d) / 100, n: 10, limit: Math.max(6, Math.round(10 - L * 0.12)) * 1000};
+}
+function intrusoMake(c) {
+  const kind = pick(c.kinds), cor = pick(Object.keys(TINTS));
+  const s = pick(kind === 'giro' ? ['triangulo', 'quadrado', 'estrela', 'losango'] : Object.keys(SHAPES));
+  const base = {s, cor, giro: 0, tam: 1, tom: 0}, odd = Object.assign({}, base);
+  if (kind === 'forma') odd.s = pick(Object.keys(SHAPES).filter(x => x !== s));
+  else if (kind === 'cor') odd.cor = pick(Object.keys(TINTS).filter(x => x !== cor));
+  else if (kind === 'giro') odd.giro = c.giro * pick([1, -1]);
+  else if (kind === 'tamanho') odd.tam = c.tam;
+  else odd.tom = c.tom;
+  return {kind, base, odd, pos: rnd(0, c.side * c.side - 1)};
+}
+const clarear = (hex, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + 255 * t).toString(16).padStart(2, '0')).join('');
+
+/* Lista de compras: decorar a lista e depois marcar o que estava nela. */
+const LISTA = {
+  frutas: ['banana', 'maçã', 'laranja', 'uva', 'mamão', 'abacaxi', 'limão', 'manga', 'melancia', 'morango', 'pera', 'goiaba'],
+  verduras: ['alface', 'tomate', 'cebola', 'batata', 'cenoura', 'alho', 'couve', 'pepino', 'abóbora', 'chuchu', 'beterraba', 'brócolis'],
+  mercearia: ['arroz', 'feijão', 'açúcar', 'sal', 'café', 'farinha', 'macarrão', 'óleo', 'azeite', 'vinagre', 'fubá', 'aveia'],
+  frios: ['leite', 'queijo', 'manteiga', 'iogurte', 'presunto', 'requeijão', 'ovos', 'margarina', 'ricota', 'creme de leite'],
+  padaria: ['pão', 'bolo', 'biscoito', 'torrada', 'rosca', 'broa', 'pão de queijo', 'bolacha'],
+  carnes: ['frango', 'carne moída', 'peixe', 'linguiça', 'salsicha', 'bife', 'costela', 'bacon'],
+  limpeza: ['sabão', 'detergente', 'esponja', 'amaciante', 'desinfetante', 'vassoura', 'saco de lixo', 'água sanitária'],
+  higiene: ['sabonete', 'xampu', 'pasta de dente', 'papel higiênico', 'escova de dente', 'desodorante', 'algodão', 'fio dental'],
+};
+function listaCfg(L) {
+  const k = Math.min(3 + Math.floor((L - 1) / 3), 12);
+  return {k, extra: k, perto: L >= 10, study: Math.max(6, Math.round(k * (2.6 - 0.4 * ((L - 1) % 3)))) * 1000, rounds: 2};
+}
+function listaMake(c) {
+  const all = [];
+  for (const cat in LISTA) for (const w of LISTA[cat]) all.push({w, cat});
+  const itens = shuffle(all).slice(0, c.k), dentro = new Set(itens.map(x => x.w)), cats = new Set(itens.map(x => x.cat));
+  let resto = shuffle(all.filter(x => !dentro.has(x.w)));
+  if (c.perto) resto = resto.filter(x => cats.has(x.cat)).concat(resto.filter(x => !cats.has(x.cat)));
+  return {itens: itens.map(x => x.w), opcoes: shuffle([...dentro, ...resto.slice(0, c.extra).map(x => x.w)])};
+}
+
+/* De trás para frente: os números aparecem um por vez e a pessoa devolve na ordem inversa. */
+function inversoCfg(L) {
+  return {len: Math.min(3 + Math.floor((L - 1) / 4), 9), show: Math.round(1000 - 100 * ((L - 1) % 4)), n: 5};
+}
+function inversoSeq(len) {
+  const s = [];
+  while (s.length < len) { const d = rnd(0, 9); if (d !== s[s.length - 1] && d !== s[s.length - 2]) s.push(d); }
+  return s;
+}
+function inversoNota(seq, typed) {
+  const alvo = seq.slice().reverse(), ok = alvo.filter((d, i) => typed[i] === d).length;
+  return ok === alvo.length ? 1 : 0.6 * ok / alvo.length;
+}
+
+/* Espelho: achar a mesma figura girada no meio de figuras espelhadas ou alteradas. Figura = lista de casas [x, y]. */
+const figRot = (f, n) => f.map(([x, y]) => [n - 1 - y, x]);
+const figFlip = (f, n) => f.map(([x, y]) => [n - 1 - x, y]);
+const figVoltas = (f, n) => { const out = [f]; for (let i = 0; i < 3; i++) out.push(figRot(out[i], n)); return out; };
+const figOito = (f, n) => [...figVoltas(f, n), ...figVoltas(figFlip(f, n), n)];
+/* Assinatura da figura sem contar onde ela está na grade. */
+function figKey(f) {
+  const mx = Math.min(...f.map(p => p[0])), my = Math.min(...f.map(p => p[1]));
+  return f.map(([x, y]) => (y - my) * 16 + (x - mx)).sort((a, b) => a - b).join('.');
+}
+function figLigada(f) {
+  const seen = new Set([0]), q = [0];
+  for (let i = 0; i < q.length; i++) f.forEach((p, j) => {
+    if (!seen.has(j) && Math.abs(p[0] - f[q[i]][0]) + Math.abs(p[1] - f[q[i]][1]) === 1) { seen.add(j); q.push(j); }
+  });
+  return seen.size === f.length;
+}
+const figTem = (f, x, y) => x < 0 || y < 0 || f.some(p => p[0] === x && p[1] === y);
+/* Figura ligada e sem simetria: as 4 voltas e os 4 espelhos são todos diferentes. */
+function figMake(n, k) {
+  for (;;) {
+    const f = [[rnd(0, n - 1), rnd(0, n - 1)]];
+    while (f.length < k) {
+      const [x, y] = pick(f), [dx, dy] = pick(QUATRO);
+      if (x + dx < n && y + dy < n && !figTem(f, x + dx, y + dy)) f.push([x + dx, y + dy]);
+    }
+    if (new Set(figOito(f, n).map(figKey)).size === 8) return f;
+  }
+}
+/* Muda uma casa de lugar, sem cair em nenhuma figura proibida. */
+function figMuda(f, n, proibidas) {
+  for (let t = 0; t < 300; t++) {
+    const g = f.slice();
+    g.splice(rnd(0, g.length - 1), 1);
+    const [x, y] = pick(g), [dx, dy] = pick(QUATRO);
+    if (x + dx >= n || y + dy >= n || figTem(g, x + dx, y + dy)) continue;
+    g.push([x + dx, y + dy]);
+    if (figLigada(g) && !proibidas.has(figKey(g))) return g;
+  }
+  return null;
+}
+function espelhoCfg(L) {
+  const [n, k, esp] = L <= 5 ? [4, 5, 0] : L <= 12 ? [4, 6, 1] : L <= 20 ? [5, 7, 2] : [5, L <= 25 ? 8 : 9, 3];
+  return {n, k, esp, rounds: 8, limit: Math.round(20 - L * 0.35) * 1000};
+}
+/* Uma opção certa (a figura girada) e três erradas: "esp" delas são o espelho, o resto tem uma casa fora do lugar. */
+function espelhoMake(c) {
+  for (;;) {
+    const base = figMake(c.n, c.k), rots = figVoltas(base, c.n), mirs = shuffle(figVoltas(figFlip(base, c.n), c.n));
+    const certa = pick(rots.slice(1)), erradas = mirs.slice(0, c.esp), proib = new Set(figOito(base, c.n).map(figKey));
+    while (erradas.length < 3) {
+      const g = figMuda(base, c.n, proib);
+      if (!g) break;
+      const todas = figOito(g, c.n);
+      todas.forEach(x => proib.add(figKey(x)));
+      erradas.push(pick(todas));
+    }
+    if (erradas.length < 3) continue;
+    const opcoes = shuffle([certa, ...erradas]);
+    return {base, opcoes, certa: opcoes.indexOf(certa)};
+  }
+}
+
 /* =====================================================================
    2. Estado e gravação
    ===================================================================== */
@@ -939,7 +1243,7 @@ const CLOUD_TEXT = {
   erro: 'Não foi possível salvar na conta agora. O progresso fica guardado neste aparelho.',
 };
 
-const ORDER = ['foco', 'torre', 'seq', 'pares', 'cores', 'desliza', 'olho', 'sudoku', 'rastro', 'labirinto', 'calc', 'trilha', 'logica'];
+const ORDER = ['foco', 'torre', 'seq', 'anagrama', 'pares', 'cores', 'cofre', 'desliza', 'olho', 'lista', 'sudoku', 'rastro', 'intruso', 'labirinto', 'calc', 'resta', 'trilha', 'inverso', 'logica', 'espelho'];
 const lvl = id => clamp((S.games[id] && S.games[id].lvl) || 1, 1, MAXL);
 
 /* O dia guarda só quantas rodadas e quantos segundos. Não há meta nem limite por dia. */
@@ -1077,15 +1381,19 @@ const SHAPE_NAME = {circulo: 'círculo', quadrado: 'quadrado', triangulo: 'triâ
 const TINTS = {laranja: '#ffb03a', azul: '#4da3ff', verde: '#3ddb8f', rosa: '#ff6fae', lilas: '#b08cff'};
 const TINT_NAME = {laranja: 'laranja', azul: 'azul', verde: 'verde', rosa: 'rosa', lilas: 'lilás'};
 const shapeEl = (s, color) => svg(SHAPES[s], '0 0 100 100', 'fill="' + color + '" aria-hidden="true"');
+/* Figura de quadradinhos numa grade n por n (jogo Espelho). */
+const figEl = (f, n, cor) => svg('<rect width="' + n + '" height="' + n + '" rx=".3" fill="#0e1524"/>'
+  + f.map(([x, y]) => '<rect x="' + (x + 0.06) + '" y="' + (y + 0.06) + '" width=".88" height=".88" rx=".14" fill="' + cor + '"/>').join(''),
+  '0 0 ' + n + ' ' + n, 'class="figsvg" aria-hidden="true"');
 const COLORS = [
   {n: 'VERMELHO', c: '#ff5d5d'}, {n: 'AZUL', c: '#4da3ff'}, {n: 'VERDE', c: '#3ddb8f'},
   {n: 'AMARELO', c: '#ffd84d'}, {n: 'ROXO', c: '#b08cff'},
 ];
 
-async function runMCQ(ctx, hud, n, limit, gen) {
+async function runMCQ(ctx, hud, n, limit, gen, cls) {
   let ok = 0; const rts = [];
   const q = h('div', {class: 'mcq-q num'}), opts = h('div', {class: 'mcq-opts'}), bar = timebar();
-  ctx.stage.replaceChildren(h('div', {class: 'mcq'}, bar.el, q, opts));
+  ctx.stage.replaceChildren(h('div', {class: 'mcq' + (cls ? ' ' + cls : '')}, bar.el, q, opts));
   for (let i = 0; i < n; i++) {
     hud.prog(i, n);
     const it = gen();
@@ -1678,6 +1986,346 @@ const GAMES = {
             ? {acc: n / (n + errs), rt: median(rts), note: 'Trilha completa com ' + errTxt(errs) + '.'}
             : {acc: 0.8 * k / (n + errs), rt: median(rts), unit: 'concluído', note: 'O tempo acabou no ponto ' + k + ' de ' + n + ', com ' + errTxt(errs) + '.'};
         },
+      };
+    },
+  },
+
+  anagrama: {
+    name: 'Anagrama', dom: 'Linguagem',
+    tag: 'Coloque as letras embaralhadas em ordem e forme a palavra.',
+    setup(L) {
+      const {len, n, limit} = anagCfg(L);
+      return {
+        lines: ['As letras de uma palavra aparecem embaralhadas.', 'Toque nas letras na ordem certa para formar a palavra. A dica diz o assunto.', 'Errou uma letra? Toque nela na linha de cima para devolver.', 'São ' + n + ' palavras de ' + len + ' letras, com ' + fmtLimit(limit) + ' para cada uma.'],
+        async play(ctx, hud) {
+          const words = anagPick(len, n), bar = timebar(), dica = h('p', {class: 'hint'}), msg = h('p', {class: 'hint dim'});
+          const top = h('div', {class: 'ltr-row'}), bottom = h('div', {class: 'ltr-row'});
+          let act = null, first = 0, later = 0;
+          const del = h('button', {class: 'btn-quiet', onclick: () => act && act({del: true})}, 'Apagar');
+          ctx.stage.replaceChildren(h('div', {class: 'board wide tight'}, bar.el, dica, top, bottom, h('div', {class: 'tools'}, del), msg));
+          const rts = [];
+          for (let r = 0; r < n; r++) {
+            hud.prog(r, n);
+            const it = words[r], mix = anagMix(it.w), put = [];
+            dica.textContent = 'Dica: é ' + it.cat;
+            msg.textContent = 'Palavra ' + (r + 1) + ' de ' + n;
+            const tiles = mix.map((c, i) => h('button', {class: 'ltr', onpointerdown: e => { e.preventDefault(); if (act) act({add: i}); }}, c));
+            const slots = range(0, len).map(i => h('button', {class: 'ltr slot', 'aria-label': 'Casa ' + (i + 1), onpointerdown: e => { e.preventDefault(); if (act) act({at: i}); }}));
+            top.className = 'ltr-row'; top.replaceChildren(...slots); bottom.replaceChildren(...tiles);
+            const draw = () => {
+              slots.forEach((s, i) => { s.textContent = i < put.length ? mix[put[i]] : ''; s.classList.toggle('full', i < put.length); });
+              tiles.forEach((t, i) => t.classList.toggle('used', put.includes(i)));
+            };
+            const t0 = performance.now();
+            let errs = 0, solved = false;
+            bar.start(limit);
+            for (;;) {
+              const left = limit - (performance.now() - t0);
+              if (left <= 0) break;
+              const a = await ctx.until(left, fin => { act = fin; });
+              act = null;
+              if (a == null) break;
+              if (a.add != null) { if (!put.includes(a.add) && put.length < len) { put.push(a.add); sfx.tick(); } }
+              else if (a.at != null) { if (a.at < put.length) put.splice(a.at, 1); }
+              else put.pop();
+              draw();
+              if (put.length < len) continue;
+              if (anagOk(put.map(i => mix[i]).join(''), it)) { solved = true; break; }
+              errs++; top.classList.add('bad'); sfx.no(); msg.textContent = 'Ainda não é essa. Tente outra ordem.';
+              await ctx.wait(650);
+              top.classList.remove('bad'); put.length = 0; draw();
+            }
+            bar.stop();
+            if (solved) {
+              if (errs) later++; else first++;
+              rts.push(performance.now() - t0); top.classList.add('good'); sfx.ok(); msg.textContent = 'Isso!';
+              await ctx.wait(750);
+            } else {
+              slots.forEach((s, i) => { s.textContent = it.w[i]; s.classList.add('full'); });
+              tiles.forEach(t => t.classList.add('used'));
+              top.classList.add('bad'); sfx.no(); msg.textContent = 'O tempo acabou. A palavra era ' + it.w + '.';
+              await ctx.wait(1900);
+            }
+          }
+          return {acc: (first + 0.6 * later) / n, rt: median(rts), note: 'Você formou ' + (first + later) + ' de ' + n + ' palavras' + (later ? ', ' + later + ' depois de errar a ordem' : '') + '.'};
+        },
+      };
+    },
+  },
+
+  cofre: {
+    name: 'Cofre', dom: 'Dedução por pistas',
+    tag: 'Descubra a combinação secreta usando a pista de cada palpite.',
+    setup(L) {
+      const {p, k, rep, par, max, limit} = cofreCfg(L);
+      return {
+        lines: ['O cofre tem uma combinação secreta de ' + p + ' cores, escolhidas entre ' + k + '. ' + (rep ? 'A mesma cor pode aparecer mais de uma vez.' : 'Nenhuma cor se repete.'),
+          'Monte um palpite e toque em Conferir. A pista diz quantas cores estão no lugar certo e quantas existem na combinação, mas em outro lugar.',
+          'Use as pistas para chegar mais perto a cada palpite.',
+          'Tente abrir em até ' + par + ' palpites. Você tem ' + max + ' palpites e ' + fmtLimit(limit) + '.'],
+        async play(ctx, hud) {
+          const sec = cofreMake(p, k, rep), ck = clock(ctx, limit), msg = h('p', {class: 'hint num'});
+          const vazio = h('p', {class: 'hint dim'}, 'As pistas dos seus palpites aparecem aqui.');
+          const hist = h('div', {class: 'vault'}, vazio), now = h('div', {class: 'vrow now'});
+          const dot = v => v == null ? h('i', {class: 'vdot empty'}) : h('i', {class: 'vdot', style: 'background:' + DISC[v]}, v + 1);
+          const pal = range(0, k).map(v => h('button', {class: 'num', style: 'background:' + DISC[v], 'aria-label': 'Cor ' + (v + 1), onpointerdown: e => { e.preventDefault(); ck.tap({add: v}); }}, v + 1));
+          const del = h('button', {class: 'btn-quiet', onclick: () => ck.tap({del: true})}, 'Apagar');
+          const go = h('button', {class: 'btn-primary', onclick: () => ck.tap({go: true})}, 'Conferir');
+          ctx.stage.replaceChildren(h('div', {class: 'board tight'}, ck.el, msg, hist, now, h('div', {class: 'vpal'}, pal), h('div', {class: 'tools'}, del, go)));
+          let g = [], tries = 0, best = 0, open = false;
+          const draw = () => {
+            now.replaceChildren(h('span', {class: 'n num'}, (tries + 1) + 'º'), ...range(0, p).map(i => dot(g[i])));
+            pal.forEach((b, v) => { b.disabled = !rep && g.includes(v); });
+            go.disabled = g.length < p; del.disabled = !g.length;
+            msg.textContent = 'Palpite ' + Math.min(tries + 1, max) + ' de ' + max + ' · meta ' + par;
+            hud.prog(tries, max);
+          };
+          draw();
+          while (!open && tries < max) {
+            const a = await ck.next();
+            if (a == null) break;
+            if (a.add != null) { if (g.length < p && (rep || !g.includes(a.add))) { g.push(a.add); sfx.tick(); } }
+            else if (a.del) g.pop();
+            else if (g.length === p) {
+              const r = cofrePista(sec, g);
+              tries++; best = Math.max(best, r.lugar); open = r.lugar === p;
+              vazio.remove();
+              hist.append(h('div', {class: 'vrow'}, h('span', {class: 'n num'}, tries + 'º'), ...g.map(dot),
+                h('small', {class: 'num'}, h('b', null, r.lugar), ' no lugar certo', h('br'), h('b', null, r.cor), ' em outro lugar')));
+              hist.scrollTop = hist.scrollHeight;
+              sfx.tick();
+              g = [];
+            }
+            draw();
+          }
+          ck.stop();
+          now.classList.remove('now');
+          now.replaceChildren(h('span', {class: 'n'}, '='), ...sec.map(dot), h('small', null, open ? 'Cofre aberto' : 'Esta era a combinação'));
+          msg.textContent = open ? 'Cofre aberto em ' + tries + (tries === 1 ? ' palpite' : ' palpites') : tries >= max ? 'Os palpites acabaram' : 'O tempo acabou';
+          fx(open);
+          await ctx.wait(open ? 1300 : 2400);
+          return open
+            ? {acc: cofreNota(tries, par), rt: 0, unit: 'de eficiência', note: tries <= par ? 'Cofre aberto em ' + tries + (tries === 1 ? ' palpite' : ' palpites') + ', dentro da meta de ' + par + '.' : 'Cofre aberto em ' + tries + ' palpites. A meta era ' + par + '.'}
+            : {acc: 0.3 * best / p, rt: 0, unit: 'concluído', note: 'O cofre não abriu. Seu melhor palpite teve ' + best + ' de ' + p + ' cores no lugar certo.'};
+        },
+      };
+    },
+  },
+
+  resta: {
+    name: 'Resta um', dom: 'Planejamento',
+    tag: 'Pule uma peça sobre a outra até sobrar só uma no tabuleiro.',
+    setup(L) {
+      const {n, cross, pegs, limit} = restaCfg(L);
+      return {
+        lines: ['Toque em uma peça e depois na casa vazia para onde ela vai pular.', 'A peça pula por cima de uma vizinha, em linha reta, e a peça pulada sai do tabuleiro.', 'Deixe só uma peça. São ' + pegs + ' peças no começo.', 'Pode desfazer e recomeçar, mas cada vez tira alguns pontos. Você tem ' + fmtLimit(limit) + '.'],
+        async play(ctx, hud) {
+          const start = restaMake(n, cross, pegs).st, ck = clock(ctx, limit), msg = h('p', {class: 'hint num'}), past = [];
+          let st = start.slice(), sel = -1, undos = 0, restarts = 0;
+          const els = st.map((v, i) => h('button', {class: 'rc' + (v < 0 ? ' off' : ''), disabled: v < 0, 'aria-label': 'Casa ' + (i + 1), onpointerdown: e => { e.preventDefault(); ck.tap(i); }}));
+          const undo = h('button', {class: 'btn-quiet', onclick: () => ck.tap('undo')}, 'Desfazer');
+          const again = h('button', {class: 'btn-quiet', onclick: () => ck.tap('again')}, 'Recomeçar');
+          ctx.stage.replaceChildren(h('div', {class: 'board tight'}, ck.el, msg,
+            h('div', {class: 'rgrid', style: 'grid-template-columns:repeat(' + n + ',minmax(0,1fr))'}, els), h('div', {class: 'tools'}, undo, again)));
+          const count = () => st.filter(v => v === 1).length;
+          const draw = () => {
+            const mv = restaJogadas(st, n), to = new Set(mv.filter(m => m[0] === sel).map(m => m[2])), c = count();
+            els.forEach((el, i) => { el.classList.toggle('has', st[i] === 1); el.classList.toggle('sel', i === sel); el.classList.toggle('to', to.has(i)); });
+            undo.disabled = again.disabled = !past.length;
+            msg.textContent = c > 1 && !mv.length ? 'Sem jogadas. Desfaça ou recomece.' : 'Peças: ' + c + ' · deixe só 1';
+            hud.prog(pegs - c, pegs - 1);
+          };
+          draw();
+          while (count() > 1) {
+            const a = await ck.next();
+            if (a == null) break;
+            if (a === 'undo') { if (past.length) { st = past.pop(); undos++; sel = -1; } }
+            else if (a === 'again') { if (past.length) { st = start.slice(); past.length = 0; restarts++; sel = -1; } }
+            else if (st[a] === 1) { sel = sel === a ? -1 : a; sfx.tick(); }
+            else if (sel >= 0 && st[a] === 0) {
+              const mv = restaJogadas(st, n).find(m => m[0] === sel && m[2] === a);
+              if (mv) { past.push(st.slice()); restaJoga(st, mv); sel = -1; sfx.tick(); }
+              else { flash(els[a], false); sfx.no(); }
+            }
+            draw();
+          }
+          const c = count(), done = c === 1;
+          ck.stop();
+          msg.textContent = done ? 'Restou uma só' : 'O tempo acabou';
+          fx(done);
+          await ctx.wait(1100);
+          const vez = (x, um, mais) => x + ' ' + (x === 1 ? um : mais);
+          return done
+            ? {acc: restaNota(undos, restarts), rt: 0, unit: 'de eficiência', note: !undos && !restarts ? 'Perfeito: restou uma peça, sem desfazer nenhuma jogada.' : 'Restou uma peça. Você desfez ' + vez(undos, 'jogada', 'jogadas') + ' e recomeçou ' + vez(restarts, 'vez', 'vezes') + '.'}
+            : {acc: 0.4 * (pegs - c) / (pegs - 1), rt: 0, unit: 'concluído', note: 'O tempo acabou com ' + c + ' peças no tabuleiro.'};
+        },
+      };
+    },
+  },
+
+  intruso: {
+    name: 'Intruso', dom: 'Atenção aos detalhes',
+    tag: 'Ache a única figura diferente no meio das iguais.',
+    setup(L) {
+      const c = intrusoCfg(L);
+      return {
+        lines: ['Todas as figuras são iguais, menos uma.', 'Toque na diferente. Pode mudar ' + c.kinds.map(k => INTRUSO_TXT[k]).join(', ').replace(/, ([^,]*)$/, ' ou $1') + '.', 'São ' + c.n + ' quadros, com ' + fmtLimit(c.limit) + ' para cada um.'],
+        async play(ctx, hud) {
+          const bar = timebar(), msg = h('p', {class: 'hint dim'}), grid = h('div', {class: 'grid g' + c.side});
+          ctx.stage.replaceChildren(h('div', {class: 'board tight'}, bar.el, grid, msg));
+          const fig = f => {
+            const s = shapeEl(f.s, f.tom ? clarear(TINTS[f.cor], f.tom) : TINTS[f.cor]);
+            s.style.transform = 'rotate(' + f.giro + 'deg) scale(' + f.tam + ')';
+            return s;
+          };
+          let ok = 0;
+          const rts = [];
+          for (let r = 0; r < c.n; r++) {
+            hud.prog(r, c.n);
+            const q = intrusoMake(c);
+            let tap = null;
+            const cells = range(0, c.side * c.side).map(i => h('button', {class: 'cell fig', 'aria-label': 'Figura ' + (i + 1), onpointerdown: e => { e.preventDefault(); if (tap) tap(i); }}, fig(i === q.pos ? q.odd : q.base)));
+            grid.replaceChildren(...cells);
+            msg.textContent = 'Quadro ' + (r + 1) + ' de ' + c.n;
+            bar.start(c.limit);
+            const t0 = performance.now(), a = await ctx.until(c.limit, fin => { tap = fin; });
+            tap = null; bar.stop();
+            const good = a === q.pos;
+            if (good) { ok++; rts.push(performance.now() - t0); }
+            else {
+              if (a != null) cells[a].classList.add('miss');
+              msg.textContent = (a == null ? 'O tempo acabou. ' : '') + 'A diferença era ' + INTRUSO_TXT[q.kind] + '.';
+            }
+            cells[q.pos].classList.add('is');
+            fx(good);
+            await ctx.wait(good ? 450 : 1600);
+          }
+          return {acc: ok / c.n, rt: median(rts)};
+        },
+      };
+    },
+  },
+
+  lista: {
+    name: 'Lista de compras', dom: 'Memória de palavras',
+    tag: 'Decore a lista e depois marque o que estava nela.',
+    setup(L) {
+      const c = listaCfg(L);
+      return {
+        lines: ['Uma lista de compras aparece na tela. Leia com calma e guarde na memória.', 'Depois a lista some e aparecem vários itens. Marque só os que estavam nela.', 'São ' + c.rounds + ' listas de ' + c.k + ' itens, com ' + fmtLimit(c.study) + ' para decorar cada uma.'],
+        async play(ctx, hud) {
+          let total = 0;
+          for (let r = 0; r < c.rounds; r++) {
+            hud.prog(r * 2, c.rounds * 2);
+            const q = listaMake(c), bar = timebar(), dentro = new Set(q.itens), on = new Set();
+            let act = null;
+            ctx.stage.replaceChildren(h('div', {class: 'board wide'}, bar.el,
+              h('p', {class: 'hint'}, 'Lista ' + (r + 1) + ' de ' + c.rounds + ' · guarde estes ' + c.k + ' itens'),
+              h('ul', {class: 'slist', style: 'grid-template-rows:repeat(' + (c.k > 6 ? Math.ceil(c.k / 2) : c.k) + ',auto)'}, q.itens.map(w => h('li', null, w))),
+              h('div', {class: 'tools'}, h('button', {class: 'btn-quiet', onclick: () => act && act(true)}, 'Já guardei'))));
+            bar.start(c.study);
+            await ctx.until(c.study, fin => { act = fin; });
+            act = null;
+            hud.prog(r * 2 + 1, c.rounds * 2);
+            const msg = h('p', {class: 'hint num'});
+            const btns = q.opcoes.map(w => h('button', {class: 'wopt', onclick: () => act && act(w)}, w));
+            const done = h('button', {class: 'btn-primary', onclick: () => act && act(true)}, 'Conferir');
+            ctx.stage.replaceChildren(h('div', {class: 'board wide'}, h('p', {class: 'hint'}, 'O que estava na lista?'), h('div', {class: 'wopts'}, btns), msg, h('div', {class: 'tools'}, done)));
+            let warn = '';
+            for (;;) {
+              msg.textContent = warn || 'Marcados: ' + on.size + ' de ' + c.k;
+              warn = '';
+              done.disabled = !on.size;
+              const a = await ctx.until(null, fin => { act = fin; });
+              act = null;
+              if (a === true) { if (on.size) break; continue; }
+              const b = btns[q.opcoes.indexOf(a)];
+              if (on.has(a)) { on.delete(a); b.classList.remove('on'); }
+              else if (on.size < c.k) { on.add(a); b.classList.add('on'); sfx.tick(); }
+              else { flash(b, false); sfx.no(); warn = 'A lista tinha ' + c.k + ' itens. Desmarque um para trocar.'; }
+            }
+            let got = 0;
+            btns.forEach((b, i) => {
+              const w = q.opcoes[i];
+              b.disabled = true; b.classList.remove('on');
+              if (dentro.has(w)) { if (on.has(w)) { got++; b.classList.add('is-right'); } else b.classList.add('is-missed'); }
+              else if (on.has(w)) b.classList.add('is-wrong');
+            });
+            done.disabled = true;
+            total += got;
+            msg.textContent = 'Você lembrou ' + got + ' de ' + c.k + (got < c.k ? '. Os tracejados também estavam na lista.' : '.');
+            fx(got === c.k);
+            await ctx.wait(got === c.k ? 1300 : 2200 + 150 * c.k);
+          }
+          return {acc: total / (c.k * c.rounds), rt: 0, note: 'Você lembrou ' + total + ' de ' + c.k * c.rounds + ' itens.'};
+        },
+      };
+    },
+  },
+
+  inverso: {
+    name: 'De trás para frente', dom: 'Memória de trabalho',
+    tag: 'Guarde os números e devolva na ordem contrária.',
+    setup(L) {
+      const {len, show, n} = inversoCfg(L);
+      return {
+        lines: ['Os números aparecem um de cada vez. Guarde todos.', 'Depois toque neles de trás para frente: do último para o primeiro.', 'Exemplo: aparece 2, 7, 4 e você toca 4, 7, 2.', 'São ' + n + ' rodadas com ' + len + ' números cada.'],
+        async play(ctx, hud) {
+          const big = h('div', {class: 'bigdig num'}), msg = h('p', {class: 'hint'}), row = h('div', {class: 'ltr-row'});
+          let act = null, score = 0, exact = 0;
+          const pad = h('div', {class: 'pad p5'}, [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => h('button', {class: 'num', onpointerdown: e => { e.preventDefault(); if (act) act(d); }}, d)));
+          const del = h('button', {class: 'btn-quiet', onclick: () => act && act('del')}, 'Apagar');
+          const go = h('button', {class: 'btn-primary', onclick: () => act && act('go')}, 'Conferir');
+          for (let r = 0; r < n; r++) {
+            hud.prog(r, n);
+            const seq = inversoSeq(len), typed = [];
+            msg.textContent = 'Guarde os números · rodada ' + (r + 1) + ' de ' + n;
+            big.textContent = '';
+            ctx.stage.replaceChildren(h('div', {class: 'board'}, msg, big));
+            await ctx.wait(700);
+            for (const d of seq) { big.textContent = d; sfx.tick(); await ctx.wait(show); big.textContent = ''; await ctx.wait(180); }
+            const slots = range(0, len).map(() => h('i', {class: 'ltr slot num'}));
+            row.className = 'ltr-row'; row.replaceChildren(...slots);
+            msg.textContent = 'Agora de trás para frente';
+            ctx.stage.replaceChildren(h('div', {class: 'board tight'}, msg, row, pad, h('div', {class: 'tools'}, del, go)));
+            for (;;) {
+              slots.forEach((s, i) => { s.textContent = i < typed.length ? typed[i] : ''; s.classList.toggle('full', i < typed.length); });
+              del.disabled = !typed.length; go.disabled = typed.length < len;
+              const a = await ctx.until(null, fin => { act = fin; });
+              act = null;
+              if (a === 'go') { if (typed.length === len) break; }
+              else if (a === 'del') typed.pop();
+              else if (typed.length < len) { typed.push(a); sfx.tick(); }
+            }
+            del.disabled = go.disabled = true;
+            const v = inversoNota(seq, typed), good = v === 1;
+            score += v; if (good) exact++;
+            row.classList.add(good ? 'good' : 'bad');
+            msg.textContent = good ? 'Isso!' : 'O certo era ' + seq.slice().reverse().join(' ');
+            fx(good);
+            await ctx.wait(good ? 750 : 2000);
+          }
+          return {acc: score / n, rt: 0, note: 'Você acertou ' + exact + ' de ' + n + ' sequências inteiras.'};
+        },
+      };
+    },
+  },
+
+  espelho: {
+    name: 'Espelho', dom: 'Visão espacial',
+    tag: 'Ache a mesma figura girada, sem cair na versão espelhada.',
+    setup(L) {
+      const c = espelhoCfg(L);
+      const outras = c.esp === 0 ? 'As outras têm um quadradinho fora do lugar.'
+        : c.esp === 3 ? 'Cuidado: as outras são a figura espelhada, como vista no espelho. Girar não transforma uma na outra.'
+        : 'Cuidado: algumas são a figura espelhada, como vista no espelho, e outras têm um quadradinho fora do lugar.';
+      return {
+        lines: ['Olhe a figura de cima. Embaixo, só uma opção é a mesma figura, apenas girada.', outras, 'Gire a figura na cabeça antes de tocar.', 'São ' + c.rounds + ' figuras, com ' + fmtLimit(c.limit) + ' para cada uma.'],
+        play: (ctx, hud) => runMCQ(ctx, hud, c.rounds, c.limit, () => {
+          const q = espelhoMake(c), cor = pick(Object.values(TINTS));
+          const opts = q.opcoes.map(f => figEl(f, c.n, cor));
+          return {prompt: h('div', {class: 'fig-q'}, figEl(q.base, c.n, cor), h('span', null, 'Qual é esta mesma figura, só girada?')), options: opts, answer: opts[q.certa]};
+        }, 'figs'),
       };
     },
   },
@@ -2328,7 +2976,7 @@ function viewCfg() {
       installRow()),
     h('section', {class: 'panel'},
       h('div', {class: 'sec-head', style: 'margin-bottom:12px'}, h('h2', null, 'Como o treino funciona')),
-      h('p', {class: 'note'}, 'São treze jogos, cada um puxa uma habilidade: atenção, freio do impulso, memória, velocidade, flexibilidade, planejamento e raciocínio. Entre eles estão clássicos como a Torre de Hanói, o jogo da memória, o sudoku e o labirinto. O treino vai trazendo um jogo atrás do outro, começando pelos que estão há mais tempo sem jogar. Não há limite de rodadas: você para quando quiser.'),
+      h('p', {class: 'note'}, 'São vinte jogos, cada um puxa uma habilidade: atenção, freio do impulso, memória, linguagem, velocidade, flexibilidade, planejamento e raciocínio. Entre eles estão clássicos como a Torre de Hanói, o jogo da memória, o sudoku, o labirinto, o anagrama e o resta um. O treino vai trazendo um jogo atrás do outro, começando pelos que estão há mais tempo sem jogar. Não há limite de rodadas: você para quando quiser.'),
       h('p', {class: 'note', style: 'margin-top:10px'}, 'Toda rodada concluída soma XP e avança a sua jornada. Já o nível de cada jogo sobe quando o acerto passa de 85%, para a dificuldade ficar sempre no ponto certo. Errar faz parte: o jogo se ajusta sozinho.'),
       h('p', {class: 'note', style: 'margin-top:10px'}, 'O melhor resultado vem de treinar um pouco todo dia, em um lugar calmo.')));
 }
