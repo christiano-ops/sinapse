@@ -172,6 +172,10 @@ a{color:inherit;text-decoration:none}
 .mcq{display:flex;flex-direction:column;align-items:center;gap:24px;width:100%;max-width:640px}
 .timebar{width:100%;height:8px;border-radius:999px;background:var(--surface);overflow:hidden}
 .timebar i{display:block;height:100%;background:var(--accent);transform-origin:left center}
+.clock{display:flex;align-items:center;gap:12px;width:100%}
+.clock .timebar{flex:1;width:auto}
+.clock-n{flex:none;font-size:17px;font-weight:600;color:var(--muted);white-space:nowrap}
+.clock.warn .clock-n{color:var(--accent)}
 .mcq-q{font:700 clamp(34px,7vw,60px)/1.15 var(--font-display);text-align:center;min-height:1.2em}
 .seqline{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;font-size:clamp(22px,4.4vw,38px)}
 .seqline span{padding:12px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
@@ -336,6 +340,12 @@ a{color:inherit;text-decoration:none}
 .res-line.up{color:var(--good)}
 .res-row{display:flex;gap:24px;flex-wrap:wrap;color:var(--muted)}
 .res-row b{color:var(--text)}
+.tempo{width:100%;display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:14px;background:var(--bg);border:1px solid var(--line);text-align:left}
+.tempo-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:10px 12px;align-items:end}
+.tempo-top span{display:flex;flex-direction:column;gap:2px;color:var(--muted);font-size:14px;line-height:1.2}
+.tempo-top b{color:var(--text);font-size:24px;font-weight:700}
+.tempo p{margin:0;font-size:16px;line-height:1.45;color:var(--muted)}
+.tempo p b{display:block;color:var(--text);font-size:14px;letter-spacing:.04em;text-transform:uppercase}
 .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
 
 /* ---------- evolução ---------- */
@@ -566,6 +576,79 @@ function nextLevel(L, acc) {
   if (acc < 0.6 && L > 1) return L - 1;
   return L;
 }
+/* ---- Tempo claro: contas do painel de tempo do resultado ----
+   Medida que o jogo devolve em r.m:
+   ef: a nota é alvo ÷ feito (movimentos, tentativas, passos, palpites)
+   er: a nota é alvo ÷ (alvo + erros) (casas, pontos)
+   ac: a nota é ok ÷ alvo (respostas certas)
+   tx: regra própria, explicada em txt */
+const SOBE = 0.85;
+const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const dec1 = x => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',');
+const plural = (n, nome) => n + ' ' + nome[n === 1 ? 0 : 1];
+/* Maior número de lances que ainda sobe, quando a nota é alvo ÷ feito. */
+function tetoSubir(alvo) { let x = alvo; while (alvo / (x + 1) >= SOBE) x++; return x; }
+/* Menor número de acertos que sobe, em n. */
+function pisoSubir(n) { let k = 0; while (k < n && k / n < SOBE) k++; return k; }
+/* Maior número de erros que ainda sobe, quando a nota é n ÷ (n + erros). */
+function errosSubir(n) { let e = 0; while (n / (n + e + 1) >= SOBE) e++; return e; }
+/* O que entra no histórico: s tempo usado (s), m tempo do nível (s), o tamanho da tarefa, p ritmo (ms por lance). */
+function tempoDe(r, ck, dur) {
+  const m = r.m || null, s = ck ? ck.used / 1000 : dur, t = {s: Math.round(s * 10) / 10};
+  const lim = ck ? ck.limit : m && m.lim ? m.lim : 0;
+  if (lim) t.m = Math.round(lim / 100) / 10;
+  if (m && m.alvo) t.o = m.alvo;
+  const p = m && m.k !== 'ac' && m.feito > 0 ? s * 1000 / m.feito : Number(r.rt) || 0;
+  if (p > 0) t.p = Math.round(p);
+  return t;
+}
+/* Ritmo de agora contra o da vez anterior (ms por lance). */
+function ritmoFrase(agora, antes, nome, L, pl) {
+  if (!(agora > 0)) return null;
+  let t = dec1(agora / 1000) + ' s por ' + nome + '.';
+  if (!(antes > 0)) return t;
+  t += ' Na vez anterior' + (pl && pl !== L ? ' (nível ' + pl + ')' : '') + ': ' + dec1(antes / 1000) + ' s.';
+  const q = agora / antes;
+  if (q < 0.95) t += ' Você foi mais rápido.';
+  else if (q > 1.05) t += pl && L > pl ? ' Mais devagar agora, o que é normal em nível mais alto.' : ' Você foi mais devagar.';
+  else t += ' Mesmo ritmo.';
+  return t;
+}
+/* Por que o tempo mudou: compara o tamanho da tarefa e o tempo do nível com a vez anterior. */
+function mudouFrase(m, cur, prev) {
+  if (!m || !prev || !cur.m || !prev.m) return null;
+  const ca = ' (nível ' + cur.l + ')', pa = ' (nível ' + prev.l + ')';
+  if (m.k === 'ac') {
+    if (cur.m === prev.m) return null;
+    return 'Desta vez você tinha ' + dec1(cur.m) + ' s para cada ' + m.nome[0] + ca + '. Na vez anterior tinha ' + dec1(prev.m) + ' s' + pa + '. '
+      + (cur.m < prev.m ? 'O tempo ficou mais curto: o nível pede resposta mais rápida.' : 'O tempo ficou mais longo.');
+  }
+  if (!cur.o || !prev.o || (cur.o === prev.o && cur.m === prev.m)) return null;
+  const era = m.k === 'ef' ? ['a meta era ', 'era '] : ['eram ', 'eram '];
+  return 'Desta vez ' + era[0] + plural(cur.o, m.nome) + ' em ' + mmss(cur.m) + ca + '. Na vez anterior ' + era[1] + plural(prev.o, m.nome) + ' em ' + mmss(prev.m) + pa + '. '
+    + (cur.o > prev.o ? 'A tarefa ficou maior, por isso o tempo total sobe. Compare pelo ritmo.'
+      : cur.o < prev.o ? 'A tarefa ficou menor, por isso o tempo total cai. Compare pelo ritmo.'
+      : 'A tarefa é do mesmo tamanho, mas o tempo do nível mudou.');
+}
+/* O que falta para subir, em número. "fora" é quando o tempo acabou antes do fim. */
+function subirFrase(m, fora, subiu) {
+  if (!m) return null;
+  if (m.k === 'tx') return m.txt || null;
+  const fez = ' A meta para subir era ', bateu = '. Meta batida.';
+  if (m.k === 'ac') return 'Você acertou ' + m.ok + ' de ' + m.alvo + '.' + (subiu ? fez + pisoSubir(m.alvo) + ' ou mais' + bateu : ' Com ' + pisoSubir(m.alvo) + ' ou mais você sobe.');
+  if (m.k === 'ef') {
+    const teto = m.teto || tetoSubir(m.alvo);
+    if (subiu) return 'Você fez ' + plural(m.feito, m.nome) + '.' + fez + 'até ' + teto + bateu;
+    return fora ? 'O tempo acabou antes do fim. Para subir, termine dentro do tempo com até ' + plural(teto, m.nome) + '.'
+      : 'Você fez ' + plural(m.feito, m.nome) + '. Com até ' + teto + ' você sobe.';
+  }
+  const e = errosSubir(m.alvo), ate = e ? 'com até ' + (e === 1 ? '1 erro' : e + ' erros') : 'sem nenhum erro';
+  const teve = m.erros === 0 ? 'Você não teve erro' : 'Você teve ' + (m.erros === 1 ? '1 erro' : m.erros + ' erros');
+  if (subiu) return teve + '.' + fez + (e ? 'até ' + (e === 1 ? '1 erro' : e + ' erros') : 'nenhum erro') + bateu;
+  return fora ? 'O tempo acabou antes do fim. Para subir, complete tudo dentro do tempo, ' + ate + '.'
+    : teve + '. Você sobe ' + ate + '.';
+}
+
 /* Dias seguidos: conta o dia em que a pessoa fez pelo menos uma rodada. */
 function streakOf(days, now) {
   const d = now ? new Date(now) : new Date();
@@ -1089,6 +1172,8 @@ function cofrePista(sec, g) {
   return {lugar, cor};
 }
 const cofreNota = (t, par) => t <= par ? 1 : Math.max(0.5, 1 - 0.12 * (t - par));
+/* Maior número de palpites que ainda sobe de nível. */
+function cofreTeto(par) { let t = par; while (cofreNota(t + 1, par) >= SOBE) t++; return t; }
 
 /* Resta um. Casas: -1 fora do tabuleiro, 0 vazia, 1 com peça. */
 const QUATRO = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -1547,14 +1632,14 @@ function day() {
   return d;
 }
 const streak = () => streakOf(S.days);
-function commit(id, L, r, secs) {
+function commit(id, L, r, secs, tm) {
   const acc = clamp(Number(r.acc) || 0, 0, 1);
   const nl = nextLevel(L, acc);
   const xp = Math.round(acc * 60 + L * 4 + (nl > L ? 20 : 0));
   const t = Date.now(), g0 = geral(S.xp);
   const g = S.games[id] || (S.games[id] = {lvl: 1, best: 1, plays: 0, t: 0});
   g.lvl = nl; g.best = Math.max(g.best || 1, nl); g.plays = (g.plays || 0) + 1; g.t = t;
-  S.hist.push({t, g: id, l: L, a: Math.round(acc * 100), r: Math.round(r.rt || 0), x: xp});
+  S.hist.push(Object.assign({t, g: id, l: L, a: Math.round(acc * 100), r: Math.round(r.rt || 0), x: xp}, tm || {}));
   if (S.hist.length > HIST_MAX) S.hist = S.hist.slice(-HIST_MAX);
   S.xp += xp;
   const d = day();
@@ -1707,25 +1792,37 @@ async function runMCQ(ctx, hud, n, limit, gen, cls) {
     fx(good);
     await ctx.wait(good ? 450 : 1200);
   }
-  return {acc: ok / n, rt: median(rts)};
+  return {acc: ok / n, rt: median(rts), m: {k: 'ac', ok, alvo: n, lim: limit, nome: ['resposta', 'respostas']}};
 }
 
-/* Clássicos: um relógio só para a partida inteira. next() espera o próximo toque e devolve null quando o tempo acaba. */
+/* Clássicos: um relógio só para a partida inteira. next() espera o próximo toque e devolve null quando o tempo acaba.
+   Ao lado da barra vai o tempo que falta em número. Ao parar, deixa em ctx.tm o tempo usado e o tempo do nível. */
 function clock(ctx, limit) {
-  const bar = timebar(), t0 = performance.now();
-  let fin = null, on = false;
+  const bar = timebar(), t0 = performance.now(), tot = mmss(limit / 1000);
+  const num = h('span', {class: 'clock-n num'}, tot + ' de ' + tot);
+  const el = h('div', {class: 'clock', role: 'timer', 'aria-label': 'Tempo que falta'}, bar.el, num);
+  let fin = null, on = false, iv = 0;
+  const tick = () => {
+    if (!el.isConnected) { clearInterval(iv); return; }
+    const left = Math.max(0, limit - (performance.now() - t0));
+    num.textContent = mmss(Math.ceil(left / 1000)) + ' de ' + tot;
+    el.classList.toggle('warn', left <= 10000);
+  };
   return {
-    el: bar.el,
+    el,
     tap(v) { if (fin) fin(v); },
     async next() {
       const left = limit - (performance.now() - t0);
       if (left <= 0) return null;
-      if (!on) { on = true; bar.start(left); }
+      if (!on) { on = true; bar.start(left); tick(); iv = setInterval(tick, 250); }
       const a = await ctx.until(left, f => { fin = f; });
       fin = null;
       return a;
     },
-    stop() { bar.stop(); },
+    stop() {
+      bar.stop(); clearInterval(iv);
+      if (!ctx.tm) { ctx.tm = {used: Math.min(limit, performance.now() - t0), limit}; if (on && el.isConnected) { num.textContent = mmss(Math.ceil((limit - ctx.tm.used) / 1000)) + ' de ' + tot; } }
+    },
     spent: () => performance.now() - t0,
   };
 }
@@ -1879,7 +1976,7 @@ const GAMES = {
             word.textContent = '';
             await ctx.wait(160);
           }
-          return {acc: ok / n, rt: median(rts)};
+          return {acc: ok / n, rt: median(rts), m: {k: 'ac', ok, alvo: n, lim: limit, nome: ['resposta', 'respostas']}};
         },
       };
     },
@@ -2042,9 +2139,10 @@ const GAMES = {
           msg.textContent = solved ? 'Torre pronta em ' + moves + ' movimentos' : 'O tempo acabou';
           fx(solved);
           await ctx.wait(1100);
+          const m = {k: 'ef', feito: moves, alvo: min, nome: ['movimento', 'movimentos']};
           return solved
-            ? {acc: Math.min(1, min / moves), rt: 0, unit: 'de eficiência', note: moves === min ? 'Perfeito: ' + min + ' movimentos, o mínimo possível.' : 'Você fez ' + moves + ' movimentos. O mínimo era ' + min + '.'}
-            : {acc: 0.4 * torreFixos(pegs, 2, n) / n, rt: 0, unit: 'concluído', note: 'O tempo acabou antes de a torre ficar pronta.'};
+            ? {acc: Math.min(1, min / moves), rt: 0, unit: 'de eficiência', m, note: moves === min ? 'Perfeito: ' + min + ' movimentos, o mínimo possível.' : 'Você fez ' + moves + ' movimentos. O mínimo era ' + min + '.'}
+            : {acc: 0.4 * torreFixos(pegs, 2, n) / n, rt: 0, unit: 'concluído', m, note: 'O tempo acabou antes de a torre ficar pronta.'};
         },
       };
     },
@@ -2089,9 +2187,10 @@ const GAMES = {
           msg.textContent = out ? 'O tempo acabou' : 'Todos os pares em ' + turns + ' tentativas';
           fx(!out);
           await ctx.wait(1100);
+          const m = {k: 'ef', feito: turns, alvo: par, nome: ['tentativa', 'tentativas']};
           return out
-            ? {acc: 0.5 * found / pairs, rt: 0, unit: 'concluído', note: 'O tempo acabou com ' + found + ' de ' + pairs + ' pares achados.'}
-            : {acc: Math.min(1, par / turns), rt: 0, unit: 'de eficiência', note: 'Você usou ' + turns + ' tentativas. A meta era ' + par + '.'};
+            ? {acc: 0.5 * found / pairs, rt: 0, unit: 'concluído', m, note: 'O tempo acabou com ' + found + ' de ' + pairs + ' pares achados.'}
+            : {acc: Math.min(1, par / turns), rt: 0, unit: 'de eficiência', m, note: 'Você usou ' + turns + ' tentativas. A meta era ' + par + '.'};
         },
       };
     },
@@ -2127,9 +2226,10 @@ const GAMES = {
           msg.textContent = solved ? 'Em ordem com ' + moves + ' movimentos' : 'O tempo acabou';
           fx(solved);
           await ctx.wait(1100);
+          const m = {k: 'ef', feito: moves, alvo: par, nome: ['movimento', 'movimentos']};
           return solved
-            ? {acc: Math.min(1, par / moves), rt: 0, unit: 'de eficiência', note: 'Você fez ' + moves + ' movimentos. A meta era ' + par + '.'}
-            : {acc: 0.4 * fit() / (N - 1), rt: 0, unit: 'concluído', note: 'O tempo acabou com ' + fit() + ' de ' + (N - 1) + ' peças no lugar.'};
+            ? {acc: Math.min(1, par / moves), rt: 0, unit: 'de eficiência', m, note: 'Você fez ' + moves + ' movimentos. A meta era ' + par + '.'}
+            : {acc: 0.4 * fit() / (N - 1), rt: 0, unit: 'concluído', m, note: 'O tempo acabou com ' + fit() + ' de ' + (N - 1) + ' peças no lugar.'};
         },
       };
     },
@@ -2175,9 +2275,10 @@ const GAMES = {
           msg.textContent = full ? 'Quadro completo' : 'O tempo acabou';
           fx(full);
           await ctx.wait(1100);
+          const m = {k: 'er', feito: done, alvo: blanks, erros: errs, nome: ['casa', 'casas']};
           return full
-            ? {acc: blanks / (blanks + errs), rt: each, note: 'Quadro completo com ' + errTxt(errs) + '.'}
-            : {acc: 0.8 * done / (blanks + errs), rt: each, unit: 'concluído', note: 'O tempo acabou com ' + done + ' de ' + blanks + ' casas e ' + errTxt(errs) + '.'};
+            ? {acc: blanks / (blanks + errs), rt: each, m, note: 'Quadro completo com ' + errTxt(errs) + '.'}
+            : {acc: 0.8 * done / (blanks + errs), rt: each, unit: 'concluído', m, note: 'O tempo acabou com ' + done + ' de ' + blanks + ' casas e ' + errTxt(errs) + '.'};
         },
       };
     },
@@ -2226,9 +2327,10 @@ const GAMES = {
           msg.textContent = got ? 'Saída alcançada em ' + steps + ' passos' : 'O tempo acabou';
           fx(got);
           await ctx.wait(1100);
+          const m = {k: 'ef', feito: steps, alvo: short, teto: tetoSubir(short + 2), nome: ['passo', 'passos']};
           return got
-            ? {acc: Math.min(1, (short + 2) / steps), rt: 0, unit: 'de eficiência', note: steps === short ? 'Caminho perfeito: ' + short + ' passos, sem nenhum beco.' : 'Você deu ' + steps + ' passos. O caminho certo tinha ' + short + '.'}
-            : {acc: 0.4 * Math.max(0, short - dist[me]) / short, rt: 0, unit: 'concluído', note: 'O tempo acabou antes da saída.'};
+            ? {acc: Math.min(1, (short + 2) / steps), rt: 0, unit: 'de eficiência', m, note: steps === short ? 'Caminho perfeito: ' + short + ' passos, sem nenhum beco.' : 'Você deu ' + steps + ' passos. O caminho certo tinha ' + short + '.'}
+            : {acc: 0.4 * Math.max(0, short - dist[me]) / short, rt: 0, unit: 'concluído', m, note: 'O tempo acabou antes da saída.'};
         },
       };
     },
@@ -2274,9 +2376,10 @@ const GAMES = {
           msg.textContent = full ? 'Trilha completa' : 'O tempo acabou';
           fx(full);
           await ctx.wait(1100);
+          const m = {k: 'er', feito: k, alvo: n, erros: errs, nome: ['ponto', 'pontos']};
           return full
-            ? {acc: n / (n + errs), rt: median(rts), note: 'Trilha completa com ' + errTxt(errs) + '.'}
-            : {acc: 0.8 * k / (n + errs), rt: median(rts), unit: 'concluído', note: 'O tempo acabou no ponto ' + k + ' de ' + n + ', com ' + errTxt(errs) + '.'};
+            ? {acc: n / (n + errs), rt: median(rts), m, note: 'Trilha completa com ' + errTxt(errs) + '.'}
+            : {acc: 0.8 * k / (n + errs), rt: median(rts), unit: 'concluído', m, note: 'O tempo acabou no ponto ' + k + ' de ' + n + ', com ' + errTxt(errs) + '.'};
         },
       };
     },
@@ -2396,9 +2499,10 @@ const GAMES = {
           msg.textContent = open ? 'Cofre aberto em ' + tries + (tries === 1 ? ' palpite' : ' palpites') : tries >= max ? 'Os palpites acabaram' : 'O tempo acabou';
           fx(open);
           await ctx.wait(open ? 1300 : 2400);
+          const m = {k: 'ef', feito: tries, alvo: par, teto: cofreTeto(par), nome: ['palpite', 'palpites']};
           return open
-            ? {acc: cofreNota(tries, par), rt: 0, unit: 'de eficiência', note: tries <= par ? 'Cofre aberto em ' + tries + (tries === 1 ? ' palpite' : ' palpites') + ', dentro da meta de ' + par + '.' : 'Cofre aberto em ' + tries + ' palpites. A meta era ' + par + '.'}
-            : {acc: 0.3 * best / p, rt: 0, unit: 'concluído', note: 'O cofre não abriu. Seu melhor palpite teve ' + best + ' de ' + p + ' cores no lugar certo.'};
+            ? {acc: cofreNota(tries, par), rt: 0, unit: 'de eficiência', m, note: tries <= par ? 'Cofre aberto em ' + tries + (tries === 1 ? ' palpite' : ' palpites') + ', dentro da meta de ' + par + '.' : 'Cofre aberto em ' + tries + ' palpites. A meta era ' + par + '.'}
+            : {acc: 0.3 * best / p, rt: 0, unit: 'concluído', m, note: 'O cofre não abriu. Seu melhor palpite teve ' + best + ' de ' + p + ' cores no lugar certo.'};
         },
       };
     },
@@ -2447,9 +2551,10 @@ const GAMES = {
           fx(done);
           await ctx.wait(1100);
           const vez = (x, um, mais) => x + ' ' + (x === 1 ? um : mais);
+          const m = {k: 'tx', alvo: pegs, nome: ['peça', 'peças'], txt: 'Você sobe quando deixa uma peça só e desfaz no máximo 5 jogadas, sem recomeçar. Se recomeçar 1 vez, só pode desfazer 1 jogada.'};
           return done
-            ? {acc: restaNota(undos, restarts), rt: 0, unit: 'de eficiência', note: !undos && !restarts ? 'Perfeito: restou uma peça, sem desfazer nenhuma jogada.' : 'Restou uma peça. Você desfez ' + vez(undos, 'jogada', 'jogadas') + ' e recomeçou ' + vez(restarts, 'vez', 'vezes') + '.'}
-            : {acc: 0.4 * (pegs - c) / (pegs - 1), rt: 0, unit: 'concluído', note: 'O tempo acabou com ' + c + ' peças no tabuleiro.'};
+            ? {acc: restaNota(undos, restarts), rt: 0, unit: 'de eficiência', m, note: !undos && !restarts ? 'Perfeito: restou uma peça, sem desfazer nenhuma jogada.' : 'Restou uma peça. Você desfez ' + vez(undos, 'jogada', 'jogadas') + ' e recomeçou ' + vez(restarts, 'vez', 'vezes') + '.'}
+            : {acc: 0.4 * (pegs - c) / (pegs - 1), rt: 0, unit: 'concluído', m, note: 'O tempo acabou com ' + c + ' peças no tabuleiro.'};
         },
       };
     },
@@ -2492,7 +2597,7 @@ const GAMES = {
             fx(good);
             await ctx.wait(good ? 450 : 1600);
           }
-          return {acc: ok / c.n, rt: median(rts)};
+          return {acc: ok / c.n, rt: median(rts), m: {k: 'ac', ok, alvo: c.n, lim: c.limit, nome: ['quadro', 'quadros']}};
         },
       };
     },
@@ -2549,7 +2654,7 @@ const GAMES = {
             fx(got === c.k);
             await ctx.wait(got === c.k ? 1300 : 2200 + 150 * c.k);
           }
-          return {acc: total / (c.k * c.rounds), rt: 0, note: 'Você lembrou ' + total + ' de ' + c.k * c.rounds + ' itens.'};
+          return {acc: total / (c.k * c.rounds), rt: 0, m: {k: 'ac', ok: total, alvo: c.k * c.rounds, nome: ['item', 'itens']}, note: 'Você lembrou ' + total + ' de ' + c.k * c.rounds + ' itens.'};
         },
       };
     },
@@ -2653,8 +2758,9 @@ async function runOne(id, stepInfo) {
     const t0 = performance.now();
     const r = await s.play(ctx, hud);
     hud.prog(1, 1);
-    const out = commit(id, L, r, (performance.now() - t0) / 1000);
-    return {ctx, stage, out, r, id};
+    const dur = (performance.now() - t0) / 1000, ck = ctx.tm || null, tm = tempoDe(r, ck, dur), prev = lastOf(id);
+    const out = commit(id, L, r, dur, tm);
+    return {ctx, stage, out, r, id, ck, tm, prev};
   } catch (e) {
     if (!(e instanceof Abort)) console.error(e);
     return null;
@@ -2678,15 +2784,34 @@ async function showResult(res, buttons) {
         h('div', {class: 'res-n num'}, pct + '%', h('small', null, r.unit || 'de acerto')),
         h('p', {class: 'res-line' + (up ? ' up' : '')}, line),
         r.note ? h('p', {class: 'note'}, r.note) : null,
+        tempoBox(res),
         h('div', {class: 'res-row'},
-          h('span', null, h('b', null, '+' + out.xp), ' XP'),
-          r.rt ? h('span', null, 'Tempo médio: ', h('b', {class: 'num'}, secs(r.rt) + ' s')) : null),
+          h('span', null, h('b', null, '+' + out.xp), ' XP')),
         jl ? h('p', {class: 'res-line up'}, jl) : null,
         journeyBox(out.g1, out.g0),
         h('div', {class: 'actions'}, buttons.map(([k, label], i) =>
           h('button', {class: i ? 'btn-quiet' : 'btn-primary', onclick: () => fin(k)}, label)))));
     });
   } catch (e) { return null; }
+}
+/* Painel do tempo no resultado: tempo, ritmo, por que mudou e o que falta para subir. */
+function tempoBox(res) {
+  const {r, out, ck, tm, prev} = res, m = r.m || null, fora = r.unit === 'concluído';
+  if (!tm) return null;
+  const cel = (rot, val) => h('span', null, rot, h('b', {class: 'num'}, val));
+  const lin = (rot, txt) => txt ? h('p', null, h('b', null, rot), txt) : null;
+  const topo = ck
+    ? [cel('Seu tempo', mmss(ck.used / 1000)), cel('Tempo do nível', mmss(ck.limit / 1000)), cel('Sobrou', mmss(Math.max(0, ck.limit - ck.used) / 1000))]
+    : [cel('Duração da rodada', mmss(tm.s))];
+  const nome = m && m.k !== 'tx' ? m.nome[0] : 'resposta';
+  const subiu = out.nl > out.L;
+  let subir = out.L < MAXL ? subirFrase(m, fora, subiu) : null;
+  if (subir && ck && !fora && !subiu && m.k !== 'tx') subir += ' Não precisa correr: basta terminar dentro do tempo.';
+  return h('div', {class: 'tempo'},
+    h('div', {class: 'tempo-top'}, topo),
+    lin('Seu ritmo', ritmoFrase(tm.p, prev && (prev.p || prev.r), nome, out.L, prev && prev.l)),
+    lin('Por que mudou', mudouFrase(m, {l: out.L, o: tm.o, m: tm.m}, prev)),
+    lin('Para subir', subir));
 }
 /* Barra da jornada. Com "from", a barra anda do ponto anterior até o de agora. */
 function journeyBox(g, from) {
