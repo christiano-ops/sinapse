@@ -418,6 +418,10 @@ a{color:inherit;text-decoration:none}
 .ava.sm{width:34px;height:34px;font-size:14px}
 .ava.plus{background:transparent;border:2px dashed var(--line);color:var(--muted)}
 .namebox{width:100%;max-width:460px;background:rgba(23,32,53,.95);border:1px solid var(--line);border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:14px}
+.namebox.igual{border-color:var(--accent);max-width:620px;text-align:left}
+.page>.namebox.igual{margin:0 auto 20px}
+.namebox.igual h2{font:700 clamp(19px,2.6vw,24px)/1.25 var(--font-display)}
+.namebox.igual ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
 .namebox label{font:700 clamp(20px,3vw,26px)/1.2 var(--font-display)}
 .field{
   width:100%;font:600 22px/1.2 var(--font-body);color:var(--text);background:var(--bg);
@@ -811,8 +815,10 @@ function famUne(a, b) {
   return m;
 }
 /* Compara o que está no aparelho com o que está na internet e diz como cada lado fica.
-   Não mexe em nada: devolve a lista nova, o progresso de cada um e o que precisa subir. */
-function famJunta(lista, estados, remota, fora, agora) {
+   Não mexe em nada: devolve a lista nova, o progresso de cada um e o que precisa subir.
+   Nome igual não prova que é a mesma pessoa: nesse caso nada se junta nem sobe, e a dúvida volta em "duvida".
+   "igual" traz as respostas "é a mesma pessoa": de quem é daqui para quem é da família. */
+function famJunta(lista, estados, remota, fora, agora, igual) {
   const E = {}, enviar = {}, troca = {};
   let L = lista.map(p => Object.assign({}, p));
   for (const p of L) E[p.id] = norm(clone(estados[p.id] || blank()));
@@ -826,21 +832,12 @@ function famJunta(lista, estados, remota, fora, agora) {
     enviar[f.id] = famMarca(f.nome, f.t || agora);
     R.set(f.id, {id: f.id, nome: f.nome, cor: '', criado: 0, mu: 0, fim: f.t || agora, para: '', s: blank()});
   }
-  /* 2. o mesmo nome duas vezes na internet: fica o mais antigo e o outro aponta para ele */
-  const porNome = new Map();
-  for (const r of [...R.values()].filter(x => !x.fim).sort(ordem)) {
-    const k = chave(r.nome), c = porNome.get(k);
-    if (!c) { porNome.set(k, r); continue; }
-    c.s = famUne(c.s, r.s); c.sujo = true;
-    r.fim = agora; r.para = c.id;
-    enviar[r.id] = famMarca(r.nome, agora, c.id);
-  }
   const destino = id => {
     let r = R.get(id), n = 0;
     while (r && r.fim && r.para && n++ < 8) r = R.get(r.para);
     return r && !r.fim ? r : null;
   };
-  /* 3. quem saiu em outro aparelho sai daqui também; se apontou para alguém, o progresso daqui vai junto */
+  /* 2. quem saiu em outro aparelho sai daqui também; se apontou para alguém, o progresso daqui vai junto */
   L = L.filter(p => {
     const r = R.get(p.id);
     if (!r || !r.fim) return true;
@@ -849,20 +846,38 @@ function famJunta(lista, estados, remota, fora, agora) {
     delete E[p.id];
     return false;
   });
-  /* 4. cada pessoa da internet acha a sua daqui: pelo registro; se não tiver, pelo nome */
+  /* 3. responderam que é a mesma pessoa: o progresso daqui entra no registro da família */
+  L = L.filter(p => {
+    const d = igual && igual[p.id] && !R.has(p.id) ? destino(igual[p.id]) : null;
+    if (!d) return true;
+    d.s = famUne(E[p.id], d.s); d.sujo = true; troca[p.id] = d.id;
+    delete E[p.id];
+    return false;
+  });
+  /* 4. quem só existe aqui e tem o nome de alguém da família fica em espera, até alguém responder */
+  const ativos = [...R.values()].filter(x => !x.fim).sort(ordem);
+  const nomeDe = r => { const q = L.find(x => x.id === r.id); return q && (q.mu || 0) > (r.mu || 0) ? q.nome : r.nome; };
+  const nomes = ativos.map(nomeDe), duvida = [], presos = [];
+  L = L.filter(p => {
+    const i = R.has(p.id) ? -1 : nomes.findIndex(n => chave(n) === chave(p.nome));
+    if (i < 0) return true;
+    duvida.push({id: p.id, nome: p.nome, com: ativos[i].id, s: ativos[i].s, nomes});
+    presos.push(p);
+    return false;
+  });
+  /* cada pessoa da internet acha a sua daqui só pelo registro, nunca pelo nome */
   const novo = [], NE = {}, usados = new Set(), sobra = [];
   const entra = (r, p) => {
-    let s = r.s;
-    if (p) s = p.id === r.id ? merge(E[p.id], r.s) : famUne(E[p.id], r.s);
+    const s = p ? merge(E[p.id], r.s) : r.s;
     const m = p && (p.mu || 0) > (r.mu || 0) ? p : r;
     const q = {id: r.id, nome: m.nome, cor: m.cor || (p && p.cor) || r.cor || '', criado: r.criado || (p && p.criado) || 0, mu: Math.max(r.mu || 0, (p && p.mu) || 0)};
-    if (p) { usados.add(p); if (p.id !== r.id) troca[p.id] = r.id; }
+    if (p) usados.add(p);
     novo.push(q); NE[q.id] = s;
     if (r.sujo || sig(s) !== sig(r.s) || q.nome !== r.nome || q.cor !== r.cor) enviar[q.id] = famCorpo(q, s);
   };
-  for (const r of [...R.values()].filter(x => !x.fim).sort(ordem)) {
-    const p = L.find(x => x.id === r.id) || L.find(x => !usados.has(x) && !R.has(x.id) && chave(x.nome) === chave(r.nome));
-    if (p) entra(r, p); else sobra.push(r);
+  for (const r of ativos) {
+    const p = L.find(x => x.id === r.id);
+    if (p) entra(r, p); else if (!duvida.some(d => d.com === r.id)) sobra.push(r);
   }
   /* 5. quem só existe neste aparelho: sobe */
   for (const p of L) {
@@ -873,11 +888,11 @@ function famJunta(lista, estados, remota, fora, agora) {
     novo.push(q); NE[q.id] = E[p.id]; enviar[q.id] = famCorpo(q, E[p.id]);
   }
   /* 6. quem só existe na internet: entra, enquanto couber */
-  for (const r of sobra) if (novo.length < PMAX) entra(r, null);
+  for (const r of sobra) if (novo.length + presos.length < PMAX) entra(r, null);
   novo.sort(ordem);
   const cores = novo.map(x => x.cor);
   for (const q of novo) if (!TONS.includes(q.cor)) { q.cor = TONS.find(c => !cores.includes(c)) || TONS[novo.indexOf(q) % TONS.length]; cores.push(q.cor); }
-  /* 7. troca de nome que bateu com o nome de outra pessoa: a mais nova ganha um número */
+  /* 7. duas pessoas da família com o mesmo nome: as duas ficam, e a mais nova ganha um número */
   const vistos = new Set();
   for (const q of novo) {
     let nome = q.nome, n = 2;
@@ -886,9 +901,12 @@ function famJunta(lista, estados, remota, fora, agora) {
     vistos.add(chave(nome));
   }
   for (const q of novo) if (enviar[q.id]) enviar[q.id] = famCorpo(q, NE[q.id]);
+  /* quem está em espera continua só aqui, do jeito que estava */
+  for (const p of presos) { novo.push(p); NE[p.id] = E[p.id]; }
+  novo.sort(ordem);
   const cara = l => JSON.stringify(l.map(p => [p.id, p.nome, p.cor, p.criado || 0, p.mu || 0]));
   const mudou = cara(novo) !== cara(lista) || novo.some(p => !estados[p.id] || sig(NE[p.id]) !== sig(norm(estados[p.id])));
-  return {lista: novo, estados: NE, enviar, troca, mudou};
+  return {lista: novo, estados: NE, enviar, troca, mudou, duvida};
 }
 
 function distract(ans) {
@@ -1536,30 +1554,48 @@ const SELO = {
   ok: ['ok', '✓ Salvo na internet'],
   erro: ['wait', '⏳ Esperando a internet'],
   recusado: ['bad', '⚠ Não gravou na internet'],
+  pergunta: ['wait', '⚠ Salvo só aqui: falta responder'],
 };
 function selo(link) {
   if (!fam.pode()) return null;
-  const [cls, txt] = SELO[fam.status] || SELO.off;
+  const [cls, txt] = SELO[fam.estado()] || SELO.off;
   return h(link ? 'a' : 'span', {class: 'selo ' + cls, 'data-selo': '', href: link ? '#ajustes' : null, role: link ? null : 'status'}, txt);
 }
 /* Junto do selo no resultado: onde ligar a gravação na internet. */
 const comoSalvar = () => fam.pode() && !fam.on() ? h('p', {class: 'note'}, 'Para salvar na internet, ligue o link da família em Ajustes.') : null;
 function pintaSelos() {
-  const [cls, txt] = SELO[fam.status] || SELO.off;
+  const [cls, txt] = SELO[fam.estado()] || SELO.off;
   document.querySelectorAll('[data-selo]').forEach(el => { el.className = 'selo ' + cls; el.textContent = txt; });
 }
 const nomesAqui = () => { const n = P.lista.map(p => p.nome); return n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0] || ''; };
 const AVISO_TREINO = 'Este é um treino. Não é exame nem substitui avaliação profissional.';
 const fam = {
   code: '', status: 'off', busy: false, again: false, last: 0, timer: 0, novo: false, outra: '', pede: '', pend: false,
+  duvida: [], igual: {},
   pode() { return !!FAM_BASE && multi(); },
   on() { return this.pode() && !!this.code; },
+  /* quem está esperando a resposta "é a mesma pessoa?" ainda não está na internet */
+  estado() { return this.status === 'ok' && me && this.duvida.some(d => d.id === me.id) ? 'pergunta' : this.status; },
+  mesma(d) { this.igual[d.id] = d.com; this.responde(d); },
+  outroNome(d, nome) {
+    nome = limpaNome(nome);
+    if (!nome) return 'Escreva um nome.';
+    const usado = n => chave(n) === chave(nome);
+    const p = P.lista.find(x => x.id === d.id);
+    if (p && usado(p.nome)) return 'Esse nome já existe na família. Escolha outro.';
+    /* nome de outra pessoa da família: aceita, e a conferência pergunta se é essa */
+    if (!d.nomes.some(usado) && P.lista.some(x => x.id !== d.id && usado(x.nome))) return 'Já existe alguém com esse nome aqui.';
+    if (p) { p.nome = nome; p.mu = Date.now(); savePerfis(); }
+    this.responde(d);
+    return '';
+  },
+  responde(d) { this.duvida = this.duvida.filter(x => x !== d); this.set('enviando'); this.sync(); },
   set(s) {
     /* ainda há rodada esperando envio: não diz que está salvo */
     if (s === 'ok' && this.pend) s = 'enviando';
     this.status = s;
     const el = document.getElementById('fam-text');
-    if (el) el.textContent = FAM_TEXT[s] || '';
+    if (el) el.textContent = FAM_TEXT[this.estado()] || '';
     pintaSelos();
   },
   load() {
@@ -1567,13 +1603,13 @@ const fam = {
     if (this.on()) this.status = 'ligando';
   },
   ligar(c) {
-    this.code = c; this.outra = ''; this.last = 0;
+    this.code = c; this.outra = ''; this.last = 0; this.duvida = []; this.igual = {};
     try { localStorage.setItem(FKEY, c); } catch (e) { /* sem armazenamento: vale até fechar a página */ }
     this.status = 'ligando';
     this.sync();
   },
   desligar() {
-    this.code = ''; this.status = 'off'; this.novo = false; this.pend = false; P.fora = []; savePerfis();
+    this.code = ''; this.status = 'off'; this.novo = false; this.pend = false; this.duvida = []; this.igual = {}; P.fora = []; savePerfis();
     try { localStorage.removeItem(FKEY); } catch (e) { /* nada a apagar */ }
   },
   criar() {
@@ -1640,7 +1676,7 @@ const fam = {
         if (code !== this.code) break;
         const estados = {};
         for (const p of P.lista) estados[p.id] = me && p.id === me.id ? S : readState(KEY + '.' + p.id);
-        const r = famJunta(P.lista, estados, remota, P.fora, Date.now());
+        const r = famJunta(P.lista, estados, remota, P.fora, Date.now(), this.igual);
         const eu = me ? (r.troca[me.id] || me.id) : '';
         /* no meio de um jogo ninguém some: se a pessoa saiu em outro aparelho, isso vale na próxima conferência */
         if (me && current && !r.lista.some(p => p.id === eu)) { ok = true; break; }
@@ -1658,11 +1694,15 @@ const fam = {
           }
           savePerfis();
         }
+        const quais = l => l.map(d => d.id + d.nome + d.com).join();
+        const perguntaNova = quais(r.duvida) !== quais(this.duvida);
+        this.duvida = r.duvida;
+        for (const id in this.igual) if (r.troca[id]) delete this.igual[id];
         const fora = P.fora.map(f => f.id);
         for (const id in r.enviar) { await this.grava(id, r.enviar[id]); if (code !== this.code) break; }
         if (code === this.code && fora.length) { P.fora = P.fora.filter(f => !fora.includes(f.id)); savePerfis(); }
         ok = true;
-        if (r.mudou) refresh();
+        if (r.mudou || perguntaNova) refresh();
       } while (this.again && code === this.code);
     } catch (e) { ok = false; falha = famFalha(e); }
     this.busy = false;
@@ -1691,12 +1731,11 @@ const fam = {
     try {
       const r = await this.um(id);
       if (code === this.code && me && me.id === id) {
-        if (r && r.fim) tudo = true;
+        /* saiu em outro aparelho, ou ainda não existe na internet: só a conferência completa decide */
+        if (!r || r.fim) tudo = true;
         else {
-          if (r) {
-            const m = merge(S, r.s);
-            if (sig(m) !== sig(S)) { S = m; saveLocal(); refresh(); }
-          }
+          const m = merge(S, r.s);
+          if (sig(m) !== sig(S)) { S = m; saveLocal(); refresh(); }
           this.pend = false;
           await this.grava(id, famCorpo(me, S));
         }
@@ -1720,6 +1759,7 @@ const FAM_TEXT = {
   ok: 'Este aparelho está ligado à família. O progresso fica guardado aqui e na internet, e vale em todo aparelho ligado.',
   enviando: 'Enviando o progresso para a internet…',
   erro: 'Sem internet agora. O progresso fica guardado neste aparelho e sobe sozinho quando a internet voltar.',
+  pergunta: 'Já existe alguém com o seu nome na família. Responda à pergunta no alto da tela. Até lá, o seu progresso fica só neste aparelho.',
   recusado: 'A internet respondeu, mas não aceitou gravar. O que não subiu está guardado só neste aparelho, e o app tenta de novo na próxima rodada. Se continuar, avise quem cuida do app.',
 };
 
@@ -3269,6 +3309,37 @@ function sair() {
   render();
   if (P.fora.length) fam.sync(); else fam.acorda(5000);
 }
+/* Nome igual ao de alguém da família: só a pessoa sabe se é ela mesma em outro aparelho ou outra pessoa. */
+let askNome = '';
+function perguntaNome(d) {
+  const p = P.lista.find(x => x.id === d.id);
+  if (!p) return null;
+  const linha = (onde, s) => h('li', null, h('b', null, onde + ': '), resumoDe(s).join(' · '));
+  if (askNome === d.id) {
+    let n = 2, livre;
+    const ocupado = x => d.nomes.concat(P.lista.map(y => y.nome)).some(y => chave(y) === chave(x));
+    do livre = limpaNome(p.nome.slice(0, NOME_MAX - 3)) + ' ' + n++; while (ocupado(livre));
+    const campo = h('input', {class: 'field', id: 'nome-novo', name: 'nome', type: 'text', maxlength: NOME_MAX, autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'done', value: livre});
+    const err = h('p', {class: 'err', role: 'alert'});
+    const salva = () => { const m = fam.outroNome(d, campo.value); if (m) { err.textContent = m; campo.focus(); return; } askNome = ''; render(); };
+    campo.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); salva(); } });
+    campo.addEventListener('input', () => { err.textContent = ''; });
+    return h('section', {class: 'namebox igual'},
+      h('label', {for: 'nome-novo'}, 'Que nome usar para quem joga neste aparelho?'),
+      h('p', null, 'Pode ser o sobrenome ou um apelido. O progresso continua o mesmo.'),
+      campo, err,
+      h('div', {class: 'actions'},
+        h('button', {class: 'btn-primary', onclick: salva}, 'Salvar nome'),
+        h('button', {class: 'btn-quiet', onclick: () => { askNome = ''; render(); }}, 'Voltar')));
+  }
+  return h('section', {class: 'namebox igual'},
+    h('h2', null, 'Já existe “' + p.nome + '” na família. É a mesma pessoa?'),
+    h('ul', null, linha('Neste aparelho', me && me.id === p.id ? S : readState(KEY + '.' + p.id)), linha('Na família', d.s)),
+    h('p', null, 'Se for, os dois progressos são somados, e depois não dá para separar.'),
+    h('div', {class: 'actions'},
+      h('button', {class: 'btn-primary', onclick: () => { fam.mesma(d); render(); }}, 'Sim, juntar'),
+      h('button', {class: 'btn-quiet', onclick: () => { askNome = d.id; render(); const el = document.getElementById('nome-novo'); if (el) { el.focus(); el.select(); } }}, 'Não, é outra pessoa')));
+}
 function viewGate() {
   const many = multi(), lista = pessoas(), ligado = fam.on();
   /* aparelho recém-ligado: espera os nomes da família chegarem antes de pedir um nome novo */
@@ -3288,6 +3359,8 @@ function viewGate() {
       h('div', {class: 'actions'},
         h('button', {class: 'btn-primary', onclick: () => { const c = fam.outra; fam.novo = true; fam.ligar(c); render(); }}, 'Trocar'),
         h('button', {class: 'btn-quiet', onclick: () => { fam.outra = ''; render(); }}, 'Deixar como está')));
+  } else if (ligado && fam.duvida.length) {
+    aviso = perguntaNome(fam.duvida[0]);
   } else if (fam.novo && ligado && fam.status !== 'ligando') {
     aviso = h('p', {class: 'gate-ok', role: 'status'}, fam.status === 'erro' || fam.status === 'recusado'
       ? 'Aparelho ligado à família, mas não deu para buscar os nomes na internet agora. O app tenta de novo depois.'
@@ -3537,7 +3610,7 @@ function famRow() {
     catch (e) { if (!e || e.name !== 'AbortError') copia(); }
   };
   return h('div', {class: 'row'},
-    h('div', null, h('h3', null, 'Usar em outros aparelhos'), h('p', {id: 'fam-text'}, FAM_TEXT[fam.status] || FAM_TEXT.ok),
+    h('div', null, h('h3', null, 'Usar em outros aparelhos'), h('p', {id: 'fam-text'}, FAM_TEXT[fam.estado()] || FAM_TEXT.ok),
       h('p', null, askOff ? 'Este aparelho deixa de acompanhar a família. O que já está nele continua nele, e dá para ligar de novo abrindo o link.' : 'Mande o link para quem vai jogar. A pessoa abre uma vez e o aparelho dela fica ligado. Quem tem o link entra: mande só para a família.'), msg),
     askOff
       ? h('div', {class: 'actions'},
@@ -3589,7 +3662,7 @@ function viewCfg() {
 
 /* Redesenha sem atrapalhar quem está digitando o nome na entrada. */
 function refresh() {
-  if (current || (app && app.querySelector('.game'))) return;
+  if (current || (app && app.querySelector('.game')) || document.getElementById('nome-novo')) return;
   const el = entered ? null : document.getElementById('nome');
   if (el && (el.value || document.activeElement === el)) return;
   render();
@@ -3598,9 +3671,11 @@ function render() {
   if (current) { const c = current; current = null; c.stop(); }
   if (net) { net.stop(); net = null; }
   if (!entered || !me) return viewGate();
+  const duvida = fam.on() && fam.duvida.find(d => d.id === me.id);
   const v = ({'#evolucao': 'evolucao', '#ajustes': 'ajustes'})[location.hash] || 'treino';
   app.replaceChildren(header(v), h('main', {class: 'page'},
     fam.pode() ? h('div', {class: 'selo-linha'}, selo(true)) : null,
+    duvida ? perguntaNome(duvida) : null,
     v === 'treino' ? viewHome() : v === 'evolucao' ? viewProg() : viewCfg()));
 }
 
