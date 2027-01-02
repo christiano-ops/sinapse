@@ -127,7 +127,9 @@ a{color:inherit;text-decoration:none}
 @media (max-width:480px){.g-step{display:none}}
 .g-prog{height:6px;background:var(--surface);flex:none}
 .g-prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
-.stage{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:20px}
+.stage{flex:1;min-height:0;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:20px}
+/* centraliza quando cabe; quando não cabe, começa do topo e dá para rolar */
+.stage>*{margin-block:auto}
 .card{
   background:var(--surface);border:1px solid var(--line);border-radius:22px;
   padding:32px;max-width:560px;width:100%;
@@ -219,7 +221,8 @@ a{color:inherit;text-decoration:none}
 .cell.fit{color:var(--good)}
 
 .sgrid{display:grid;gap:4px;width:min(100%,50vh,460px);aspect-ratio:1}
-.sgrid .cell{border-radius:8px}
+/* casa vazia ocupa a mesma altura da casa com número, para a linha não achatar */
+.sgrid .cell{border-radius:8px;min-height:calc(1em + 2px)}
 .cell.given{background:var(--raise);color:var(--muted)}
 .cell.filled{color:var(--good)}
 .cell.bx{margin-left:6px}
@@ -383,6 +386,13 @@ a{color:inherit;text-decoration:none}
 .switch::after{content:"";position:absolute;top:5px;left:5px;width:30px;height:30px;border-radius:50%;background:var(--text);transition:left .15s}
 .switch[aria-checked="true"]{background:var(--good)}
 .switch[aria-checked="true"]::after{left:33px}
+
+/* ---------- selo de gravação ---------- */
+.selo{display:inline-block;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:14px;color:var(--muted)}
+.selo.ok{border-color:var(--good);color:var(--good)}
+.selo.wait{border-color:var(--accent);color:var(--accent)}
+.selo.bad{border-color:var(--bad);color:var(--bad)}
+.selo-linha{max-width:980px;margin:0 auto 12px;display:flex;justify-content:flex-end}
 
 /* ---------- entrada ---------- */
 .gate{position:relative;height:100%;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#17233f 0%,var(--bg) 62%)}
@@ -570,6 +580,8 @@ function geral(xp) {
   const a = 120 * (n - 1) ** 2, b = 120 * n ** 2;
   return {n, cur: xp - a, need: b - a};
 }
+/* Percentual que aparece na tela: sempre para baixo, para 84,6% não virar "85%" sem subir de nível. */
+const pctDe = acc => Math.floor(acc * 100 + 1e-9);
 /* Sobe com 85% ou mais, fica entre 60% e 84%, desce abaixo de 60%. */
 function nextLevel(L, acc) {
   if (acc >= 0.85 && L < MAXL) return L + 1;
@@ -1466,14 +1478,39 @@ async function famFetch(url, opt) {
   try { return await fetch(url, Object.assign({cache: 'no-store', signal: ac.signal}, opt || {})); }
   finally { clearTimeout(t); }
 }
+/* Erro com número (403, 429, 500…): a internet respondeu e não aceitou. Sem número: não deu para falar com ela. */
+const famFalha = e => /^(leitura|gravação) \d/.test((e && e.message) || '') ? 'recusado' : 'erro';
+/* Selo de gravação: diz se o que foi jogado já está na internet. Sempre símbolo, palavra e cor. */
+const SELO = {
+  off: ['wait', '⚠ Salvo só neste aparelho'],
+  ligando: ['wait', '… Conectando'],
+  enviando: ['wait', '… Enviando para a internet'],
+  ok: ['ok', '✓ Salvo na internet'],
+  erro: ['wait', '⏳ Esperando a internet'],
+  recusado: ['bad', '⚠ Não gravou na internet'],
+};
+function selo(link) {
+  if (!fam.pode()) return null;
+  const [cls, txt] = SELO[fam.status] || SELO.off;
+  return h(link ? 'a' : 'span', {class: 'selo ' + cls, 'data-selo': '', href: link ? '#ajustes' : null, role: link ? null : 'status'}, txt);
+}
+function pintaSelos() {
+  const [cls, txt] = SELO[fam.status] || SELO.off;
+  document.querySelectorAll('[data-selo]').forEach(el => { el.className = 'selo ' + cls; el.textContent = txt; });
+}
+const nomesAqui = () => { const n = P.lista.map(p => p.nome); return n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0] || ''; };
+const AVISO_TREINO = 'Este é um treino. Não é exame nem substitui avaliação profissional.';
 const fam = {
-  code: '', status: 'off', busy: false, again: false, last: 0, timer: 0, novo: false, outra: '',
+  code: '', status: 'off', busy: false, again: false, last: 0, timer: 0, novo: false, outra: '', pede: '', pend: false,
   pode() { return !!FAM_BASE && multi(); },
   on() { return this.pode() && !!this.code; },
   set(s) {
+    /* ainda há rodada esperando envio: não diz que está salvo */
+    if (s === 'ok' && this.pend) s = 'enviando';
     this.status = s;
     const el = document.getElementById('fam-text');
     if (el) el.textContent = FAM_TEXT[s] || '';
+    pintaSelos();
   },
   load() {
     try { const c = localStorage.getItem(FKEY) || ''; this.code = FAM_RE.test(c) ? c : ''; } catch (e) { this.code = ''; }
@@ -1486,17 +1523,25 @@ const fam = {
     this.sync();
   },
   desligar() {
-    this.code = ''; this.status = 'off'; this.novo = false; P.fora = []; savePerfis();
+    this.code = ''; this.status = 'off'; this.novo = false; this.pend = false; P.fora = []; savePerfis();
     try { localStorage.removeItem(FKEY); } catch (e) { /* nada a apagar */ }
   },
   criar() {
     const b = new Uint8Array(1);
     this.ligar(famCodigo(() => { crypto.getRandomValues(b); return b[0]; }));
   },
-  /* Código que chegou pelo link: liga na hora. Se o aparelho já é de outra família, pergunta antes. */
+  /* Código que chegou pelo link: aparelho sem ninguém liga na hora. Com gente cadastrada, ou já ligado
+     a outra família, pergunta antes, porque os nomes e o progresso vão para a internet. */
   recebe(c) {
     if (!c || !this.pode() || c === this.code) return;
     if (this.code) { this.outra = c; return; }
+    if (P.lista.length) { this.pede = c; return; }
+    this.novo = true;
+    this.ligar(c);
+  },
+  aceitar() {
+    const c = this.pede;
+    this.pede = '';
     this.novo = true;
     this.ligar(c);
   },
@@ -1536,10 +1581,11 @@ const fam = {
     if (this.busy) { this.again = true; return; }
     this.busy = true;
     const code = this.code;
-    let ok = false;
+    let ok = false, falha = 'erro';
     try {
       do {
         this.again = false;
+        this.pend = false;
         const remota = await this.lista();
         if (code !== this.code) break;
         const estados = {};
@@ -1568,26 +1614,30 @@ const fam = {
         ok = true;
         if (r.mudou) refresh();
       } while (this.again && code === this.code);
-    } catch (e) { ok = false; }
+    } catch (e) { ok = false; falha = famFalha(e); }
     this.busy = false;
     if (code !== this.code) return;
     if (ok) this.last = Date.now();
     const antes = this.status;
-    this.set(ok ? 'ok' : 'erro');
+    this.set(ok ? 'ok' : falha);
     if (!entered && antes !== this.status) refresh();
   },
   /* Depois de cada rodada: lê o registro de quem jogou, junta e sobe. Só o dele, para gastar pouca internet. */
   push() {
     if (!this.on() || !me) return;
+    this.pend = true;
+    this.set('enviando');
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.envia(), 900);
   },
   async envia() {
-    if (!this.on() || !me) return;
+    if (!this.on()) return;
+    /* saiu para a tela de entrada antes de enviar: a conferência completa leva o que ficou */
+    if (!me) return this.sync();
     if (this.busy) { this.again = true; return; }
     this.busy = true;
     const code = this.code, id = me.id;
-    let ok = false, tudo = false;
+    let ok = false, tudo = false, falha = 'erro';
     try {
       const r = await this.um(id);
       if (code === this.code && me && me.id === id) {
@@ -1597,14 +1647,15 @@ const fam = {
             const m = merge(S, r.s);
             if (sig(m) !== sig(S)) { S = m; saveLocal(); refresh(); }
           }
+          this.pend = false;
           await this.grava(id, famCorpo(me, S));
         }
         ok = true;
-      }
-    } catch (e) { ok = false; }
+      } else { tudo = true; ok = true; }
+    } catch (e) { ok = false; falha = famFalha(e); }
     this.busy = false;
     if (code !== this.code) return;
-    this.set(ok ? 'ok' : 'erro');
+    this.set(ok ? 'ok' : falha);
     if (tudo || this.again) this.sync();
   },
   /* Voltou para a página ou a internet voltou: confere de novo, sem atrapalhar quem está jogando. */
@@ -1617,7 +1668,9 @@ const FAM_TEXT = {
   off: 'Hoje o progresso fica só neste aparelho. Com o link da família, ele acompanha você no tablet, no telefone e no computador.',
   ligando: 'Conectando com a família…',
   ok: 'Este aparelho está ligado à família. O progresso fica guardado aqui e na internet, e vale em todo aparelho ligado.',
+  enviando: 'Enviando o progresso para a internet…',
   erro: 'Sem internet agora. O progresso fica guardado neste aparelho e sobe sozinho quando a internet voltar.',
+  recusado: 'A internet respondeu, mas não aceitou gravar. O que não subiu está guardado só neste aparelho, e o app tenta de novo na próxima rodada. Se continuar, avise quem cuida do app.',
 };
 
 const ORDER = ['foco', 'torre', 'seq', 'anagrama', 'pares', 'cores', 'cofre', 'desliza', 'olho', 'lista', 'sudoku', 'rastro', 'intruso', 'labirinto', 'calc', 'resta', 'trilha', 'inverso', 'logica', 'espelho'];
@@ -1639,7 +1692,7 @@ function commit(id, L, r, secs, tm) {
   const t = Date.now(), g0 = geral(S.xp);
   const g = S.games[id] || (S.games[id] = {lvl: 1, best: 1, plays: 0, t: 0});
   g.lvl = nl; g.best = Math.max(g.best || 1, nl); g.plays = (g.plays || 0) + 1; g.t = t;
-  S.hist.push(Object.assign({t, g: id, l: L, a: Math.round(acc * 100), r: Math.round(r.rt || 0), x: xp}, tm || {}));
+  S.hist.push(Object.assign({t, g: id, l: L, a: pctDe(acc), r: Math.round(r.rt || 0), x: xp}, tm || {}));
   if (S.hist.length > HIST_MAX) S.hist = S.hist.slice(-HIST_MAX);
   S.xp += xp;
   const d = day();
@@ -2768,7 +2821,7 @@ async function runOne(id, stepInfo) {
 }
 
 async function showResult(res, buttons) {
-  const {ctx, stage, out, r, id} = res, pct = Math.round(out.acc * 100);
+  const {ctx, stage, out, r, id} = res, pct = pctDe(out.acc);
   let line, up = false;
   if (out.nl > out.L) { line = 'Subiu para o nível ' + out.nl + '.'; up = true; sfx.up(); }
   else if (out.nl < out.L) line = 'Voltou para o nível ' + out.nl + ' para firmar a base.';
@@ -2781,6 +2834,7 @@ async function showResult(res, buttons) {
     return await ctx.until(null, fin => {
       stage.replaceChildren(h('div', {class: 'card'},
         h('p', {class: 'eyebrow'}, GAMES[id].name + ' · nível ' + out.L),
+        selo(false),
         h('div', {class: 'res-n num'}, pct + '%', h('small', null, r.unit || 'de acerto')),
         h('p', {class: 'res-line' + (up ? ' up' : '')}, line),
         r.note ? h('p', {class: 'note'}, r.note) : null,
@@ -2791,6 +2845,7 @@ async function showResult(res, buttons) {
         journeyBox(out.g1, out.g0),
         h('div', {class: 'actions'}, buttons.map(([k, label], i) =>
           h('button', {class: i ? 'btn-quiet' : 'btn-primary', onclick: () => fin(k)}, label)))));
+      stage.scrollTop = 0;
     });
   } catch (e) { return null; }
 }
@@ -2851,6 +2906,7 @@ function showSummary(n, xp) {
   app.replaceChildren(h('div', {class: 'game'}, h('div', {class: 'stage'},
     h('div', {class: 'card'},
       h('p', {class: 'eyebrow'}, 'Treino de ' + me.nome),
+      selo(false),
       h('h2', null, n === 1 ? 'Uma rodada feita.' : n + ' rodadas feitas.'),
       h('div', {class: 'res-row'},
         h('span', null, h('b', {class: 'num'}, '+' + xp), ' XP agora'),
@@ -3155,7 +3211,7 @@ function entrar(p) {
   fam.acorda(20000);
 }
 function sair() {
-  entered = false; gateForm = false; askReset = false; askDel = false; askLink = false; askOff = false;
+  entered = false; gateForm = false; askReset = false; askDel = false; askLink = false; askOff = false; askEnvio = '';
   if (multi()) { me = null; S = blank(); }
   render();
   if (P.fora.length) fam.sync(); else fam.acorda(5000);
@@ -3167,15 +3223,21 @@ function viewGate() {
   const form = !espera && (gateForm || !lista.length);
   const canvas = h('canvas', {'aria-hidden': 'true'});
   let body, aviso = null;
-  if (fam.outra) {
+  if (fam.pede) {
     aviso = h('section', {class: 'namebox'},
-      h('p', null, h('b', null, 'Este link é de outra família.'), ' Este aparelho já está ligado a uma. Quer trocar?'),
+      h('p', null, h('b', null, 'Ligar este aparelho à família?'), ' O nome e o progresso de ' + nomesAqui() + ' vão para a internet e aparecem em todos os aparelhos ligados. Quem tiver o link vê e muda esses dados.'),
+      h('div', {class: 'actions'},
+        h('button', {class: 'btn-primary', onclick: () => { fam.aceitar(); render(); }}, 'Sim, ligar e enviar'),
+        h('button', {class: 'btn-quiet', onclick: () => { fam.pede = ''; render(); }}, 'Não ligar')));
+  } else if (fam.outra) {
+    aviso = h('section', {class: 'namebox'},
+      h('p', null, h('b', null, 'Este link é de outra família.'), ' Este aparelho já está ligado a uma. Quer trocar?' + (lista.length ? ' Se trocar, o nome e o progresso de ' + nomesAqui() + ' vão para essa outra família.' : '')),
       h('div', {class: 'actions'},
         h('button', {class: 'btn-primary', onclick: () => { const c = fam.outra; fam.novo = true; fam.ligar(c); render(); }}, 'Trocar'),
         h('button', {class: 'btn-quiet', onclick: () => { fam.outra = ''; render(); }}, 'Deixar como está')));
   } else if (fam.novo && ligado && fam.status !== 'ligando') {
-    aviso = h('p', {class: 'gate-ok', role: 'status'}, fam.status === 'erro'
-      ? 'Aparelho ligado à família, mas a internet não respondeu agora. Os nomes aparecem quando ela voltar.'
+    aviso = h('p', {class: 'gate-ok', role: 'status'}, fam.status === 'erro' || fam.status === 'recusado'
+      ? 'Aparelho ligado à família, mas não deu para buscar os nomes na internet agora. O app tenta de novo depois.'
       : lista.length ? 'Pronto! Este aparelho está ligado à família. É só tocar no seu nome.' : 'Pronto! Este aparelho está ligado à família. Escreva o seu nome para começar.');
   }
   if (espera) {
@@ -3214,7 +3276,8 @@ function viewGate() {
   const root = h('div', {class: 'gate'}, canvas, h('div', {class: 'gate-in'}, h('div', {class: 'gate-box'},
     h('header', {class: 'hero'}, svg(MARK, '0 0 32 32', 'aria-hidden="true"'), h('h1', null, 'SINAPSE'),
       h('p', null, 'Jogos para treinar atenção, memória e raciocínio. Uma conexão de cada vez.')),
-    aviso, body)));
+    aviso, body,
+    h('p', {class: 'gate-foot'}, AVISO_TREINO))));
   app.replaceChildren(root);
   net = neural(canvas);
   root.addEventListener('pointerdown', e => {
@@ -3355,6 +3418,7 @@ function viewProg() {
     h('section', {class: 'panel'},
       h('div', {class: 'sec-head', style: 'margin-bottom:14px'}, h('h2', null, 'Jornada de ' + me.nome), h('span', {class: 'muted'}, et.txt)),
       journeyBox(g),
+      h('p', {class: 'note', style: 'margin-top:14px'}, h('b', null, AVISO_TREINO)),
       h('p', {class: 'note', style: 'margin-top:14px'}, et.prox ? 'Próxima etapa: ' + et.prox.nome + ', no nível ' + et.prox.de + '. Toda rodada concluída soma XP, então a jornada anda sempre.' : 'Você está na última etapa. O nível continua subindo, sem teto.')),
     h('section', {class: 'tiles'},
       h('div', {class: 'tile'}, h('strong', {class: 'num'}, g.n), h('span', null, 'nível geral')),
@@ -3380,17 +3444,24 @@ function viewProg() {
       h('p', {class: 'note', style: 'margin-top:16px'}, 'Como ler: o nível sobe com 85% de acerto ou mais, fica igual entre 60% e 84% e desce abaixo de 60%. A linha tracejada marca os 85%. Assim cada jogo fica sempre no limite do que dá para fazer, sem ficar fácil nem impossível.')));
 }
 
-let askReset = false, askDel = false, askLink = false, askOff = false;
+let askReset = false, askDel = false, askLink = false, askOff = false, askEnvio = '';
 /* Ajustes: criar o link da família, mandar para os outros aparelhos ou ligar este por um link que já existe. */
 function famRow() {
   if (!fam.pode()) return null;
   const msg = h('p', {class: 'okmsg', role: 'status'});
+  if (!fam.on() && askEnvio) {
+    return h('div', {class: 'row'},
+      h('div', null, h('h3', null, 'Enviar para a internet?'), h('p', null, 'O nome e o progresso de ' + nomesAqui() + ' vão para a internet. Quem tiver o link da família vê e muda esses dados.')),
+      h('div', {class: 'actions'},
+        h('button', {class: 'btn-primary', onclick: () => { const c = askEnvio; askEnvio = ''; if (c === 'criar') fam.criar(); else fam.ligar(c); render(); }}, 'Sim, enviar e ligar'),
+        h('button', {class: 'btn-quiet', onclick: () => { askEnvio = ''; render(); }}, 'Não enviar')));
+  }
   if (!fam.on()) {
     const campo = h('input', {class: 'field sm link', id: 'fam-link', name: 'link', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'Cole o link aqui', 'aria-label': 'Link da família'});
     const liga = () => {
       const c = famDoTexto(campo.value);
       if (!c) { msg.className = 'err'; msg.textContent = 'Esse não parece o link da família. Cole o link inteiro.'; return; }
-      askLink = false; fam.ligar(c); render();
+      askLink = false; askEnvio = c; render();
     };
     campo.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); liga(); } });
     return h('div', {class: 'row'},
@@ -3400,7 +3471,7 @@ function famRow() {
             h('button', {class: 'btn-primary', onclick: liga}, 'Ligar este aparelho'),
             h('button', {class: 'btn-quiet', onclick: () => { askLink = false; render(); }}, 'Cancelar'))
         : h('div', {class: 'actions'},
-            h('button', {class: 'btn-primary', onclick: () => { fam.criar(); render(); }}, 'Criar o link da família'),
+            h('button', {class: 'btn-primary', onclick: () => { askEnvio = 'criar'; render(); }}, 'Criar o link da família'),
             h('button', {class: 'btn-quiet', onclick: () => { askLink = true; askReset = false; askDel = false; render(); const el = document.getElementById('fam-link'); if (el) el.focus(); }}, 'Já tenho um link')));
   }
   const caixa = h('input', {class: 'field sm link', id: 'fam-link', type: 'text', readonly: true, value: fam.link(), 'aria-label': 'Link da família', onclick: e => e.target.select()});
@@ -3459,7 +3530,8 @@ function viewCfg() {
       h('div', {class: 'sec-head', style: 'margin-bottom:12px'}, h('h2', null, 'Como o treino funciona')),
       h('p', {class: 'note'}, 'São vinte jogos, cada um puxa uma habilidade: atenção, freio do impulso, memória, linguagem, velocidade, flexibilidade, planejamento e raciocínio. Entre eles estão clássicos como a Torre de Hanói, o jogo da memória, o sudoku, o labirinto, o anagrama e o resta um. O treino vai trazendo um jogo atrás do outro, começando pelos que estão há mais tempo sem jogar. Não há limite de rodadas: você para quando quiser.'),
       h('p', {class: 'note', style: 'margin-top:10px'}, 'Toda rodada concluída soma XP e avança a sua jornada. Já o nível de cada jogo sobe quando o acerto passa de 85%, para a dificuldade ficar sempre no ponto certo. Errar faz parte: o jogo se ajusta sozinho.'),
-      h('p', {class: 'note', style: 'margin-top:10px'}, 'O melhor resultado vem de treinar um pouco todo dia, em um lugar calmo.')));
+      h('p', {class: 'note', style: 'margin-top:10px'}, 'O melhor resultado vem de treinar um pouco todo dia, em um lugar calmo.'),
+      h('p', {class: 'note', style: 'margin-top:10px'}, h('b', null, AVISO_TREINO))));
 }
 
 /* Redesenha sem atrapalhar quem está digitando o nome na entrada. */
@@ -3474,7 +3546,9 @@ function render() {
   if (net) { net.stop(); net = null; }
   if (!entered || !me) return viewGate();
   const v = ({'#evolucao': 'evolucao', '#ajustes': 'ajustes'})[location.hash] || 'treino';
-  app.replaceChildren(header(v), h('main', {class: 'page'}, v === 'treino' ? viewHome() : v === 'evolucao' ? viewProg() : viewCfg()));
+  app.replaceChildren(header(v), h('main', {class: 'page'},
+    fam.pode() ? h('div', {class: 'selo-linha'}, selo(true)) : null,
+    v === 'treino' ? viewHome() : v === 'evolucao' ? viewProg() : viewCfg()));
 }
 
 /* =====================================================================
@@ -3498,8 +3572,12 @@ function start() {
   render();
   if (!fam.busy) fam.sync();
   addEventListener('hashchange', () => {
-    if (famHash()) { if (!entered) render(); return; }
-    askReset = false; askDel = false; askLink = false; askOff = false; refresh();
+    if (famHash()) {
+      /* o link pede uma resposta: volta para a tela de entrada, onde a pergunta aparece */
+      if (!entered) render(); else if ((fam.pede || fam.outra) && !current) sair();
+      return;
+    }
+    askReset = false; askDel = false; askLink = false; askOff = false; askEnvio = ''; refresh();
   });
   addEventListener('online', () => fam.acorda(0));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fam.acorda(60000); });
