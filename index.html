@@ -1494,6 +1494,8 @@ function selo(link) {
   const [cls, txt] = SELO[fam.status] || SELO.off;
   return h(link ? 'a' : 'span', {class: 'selo ' + cls, 'data-selo': '', href: link ? '#ajustes' : null, role: link ? null : 'status'}, txt);
 }
+/* Junto do selo no resultado: onde ligar a gravação na internet. */
+const comoSalvar = () => fam.pode() && !fam.on() ? h('p', {class: 'note'}, 'Para salvar na internet, ligue o link da família em Ajustes.') : null;
 function pintaSelos() {
   const [cls, txt] = SELO[fam.status] || SELO.off;
   document.querySelectorAll('[data-selo]').forEach(el => { el.className = 'selo ' + cls; el.textContent = txt; });
@@ -2835,6 +2837,7 @@ async function showResult(res, buttons) {
       stage.replaceChildren(h('div', {class: 'card'},
         h('p', {class: 'eyebrow'}, GAMES[id].name + ' · nível ' + out.L),
         selo(false),
+        comoSalvar(),
         h('div', {class: 'res-n num'}, pct + '%', h('small', null, r.unit || 'de acerto')),
         h('p', {class: 'res-line' + (up ? ' up' : '')}, line),
         r.note ? h('p', {class: 'note'}, r.note) : null,
@@ -2888,7 +2891,7 @@ async function train(first) {
     if (!res) return render();
     n++; xp += res.out.xp;
     const nx = proximo(S.games, ORDER, id);
-    const act = await showResult(res, [['next', 'Continuar: ' + GAMES[nx].name], ['again', 'Jogar de novo'], ['stop', 'Parar por agora']]);
+    const act = await showResult(res, [['next', 'Continuar: ' + GAMES[nx].name], ['again', 'Mesmo jogo, nível ' + res.out.nl], ['stop', 'Parar por agora']]);
     if (act == null) return render();
     if (act === 'stop') return showSummary(n, xp);
     if (act === 'next') id = nx;
@@ -2907,6 +2910,7 @@ function showSummary(n, xp) {
     h('div', {class: 'card'},
       h('p', {class: 'eyebrow'}, 'Treino de ' + me.nome),
       selo(false),
+      comoSalvar(),
       h('h2', null, n === 1 ? 'Uma rodada feita.' : n + ' rodadas feitas.'),
       h('div', {class: 'res-row'},
         h('span', null, h('b', {class: 'num'}, '+' + xp), ' XP agora'),
