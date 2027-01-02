@@ -818,7 +818,7 @@ function famUne(a, b) {
    Não mexe em nada: devolve a lista nova, o progresso de cada um e o que precisa subir.
    Nome igual não prova que é a mesma pessoa: nesse caso nada se junta nem sobe, e a dúvida volta em "duvida".
    "igual" traz as respostas "é a mesma pessoa": de quem é daqui para quem é da família. */
-function famJunta(lista, estados, remota, fora, agora, igual) {
+function famJunta(lista, estados, remota, fora, agora, igual, cabe) {
   const E = {}, enviar = {}, troca = {};
   let L = lista.map(p => Object.assign({}, p));
   for (const p of L) E[p.id] = norm(clone(estados[p.id] || blank()));
@@ -888,7 +888,7 @@ function famJunta(lista, estados, remota, fora, agora, igual) {
     novo.push(q); NE[q.id] = E[p.id]; enviar[q.id] = famCorpo(q, E[p.id]);
   }
   /* 6. quem só existe na internet: entra, enquanto couber */
-  for (const r of sobra) if (novo.length + presos.length < PMAX) entra(r, null);
+  for (const r of sobra) if (novo.length + presos.length < (cabe == null ? PMAX : cabe)) entra(r, null);
   novo.sort(ordem);
   const cores = novo.map(x => x.cor);
   for (const q of novo) if (!TONS.includes(q.cor)) { q.cor = TONS.find(c => !cores.includes(c)) || TONS[novo.indexOf(q) % TONS.length]; cores.push(q.cor); }
@@ -1435,7 +1435,7 @@ function saveLocal() {
   if (!k) return;
   try { localStorage.setItem(k, JSON.stringify(S)); } catch (e) { /* sem armazenamento: segue em memória */ }
 }
-function save() { S.up = Date.now(); saveLocal(); cloud.push(); fam.push(); }
+function save() { S.up = Date.now(); saveLocal(); cloud.push(); fam.push(); conta.push(); }
 function loadPerfis() {
   try { return normPerfis(JSON.parse(localStorage.getItem(PKEY))); } catch (e) { return normPerfis(null); }
 }
@@ -1472,14 +1472,15 @@ function renomear(nome) {
   if (!nome) return 'Escreva um nome.';
   if (!multi()) { S.cfg.nome = nome; save(); me = pessoas()[0]; return ''; }
   if (P.lista.some(x => x !== me && chave(x.nome) === chave(nome))) return 'Já existe alguém com esse nome aqui.';
-  me.nome = nome; me.mu = Date.now(); savePerfis(); fam.push();
+  me.nome = nome; me.mu = Date.now(); savePerfis(); fam.push(); conta.push();
   return '';
 }
 function removerPessoa() {
   if (!multi() || !me) return;
   const k = keyFor(me);
   /* aparelho ligado à família: deixa anotado, para a pessoa sair dos outros aparelhos também */
-  if (fam.on()) P.fora.push({id: me.id, nome: me.nome, t: Date.now()});
+  if (fam.on() && !conta.so(me.id)) P.fora.push({id: me.id, nome: me.nome, t: Date.now()});
+  conta.solta(me.id);
   P.lista = P.lista.filter(x => x !== me); savePerfis();
   try { localStorage.removeItem(k); } catch (e) { /* nada a apagar */ }
 }
@@ -1555,19 +1556,22 @@ const SELO = {
   erro: ['wait', '⏳ Esperando a internet'],
   recusado: ['bad', '⚠ Não gravou na internet'],
   pergunta: ['wait', '⚠ Salvo só aqui: falta responder'],
+  entrar: ['bad', '⚠ Entre de novo na sua conta'],
 };
+/* Quem tem conta vê o estado da conta; quem não tem, o da família. */
+const gravado = () => me && conta.tem(me.id) ? conta.estado(me.id) : fam.estado();
 function selo(link) {
   if (!fam.pode()) return null;
-  const [cls, txt] = SELO[fam.estado()] || SELO.off;
+  const [cls, txt] = SELO[gravado()] || SELO.off;
   return h(link ? 'a' : 'span', {class: 'selo ' + cls, 'data-selo': '', href: link ? '#ajustes' : null, role: link ? null : 'status'}, txt);
 }
 /* Junto do selo no resultado: onde ligar a gravação na internet. */
-const comoSalvar = () => fam.pode() && !fam.on() ? h('p', {class: 'note'}, 'Para salvar na internet, ligue o link da família em Ajustes.') : null;
+const comoSalvar = () => fam.pode() && !fam.on() && !(me && conta.tem(me.id)) ? h('p', {class: 'note'}, conta.pode() ? 'Para salvar na internet, entre com o Google em Ajustes.' : 'Para salvar na internet, ligue o link da família em Ajustes.') : null;
 function pintaSelos() {
-  const [cls, txt] = SELO[fam.estado()] || SELO.off;
+  const [cls, txt] = SELO[gravado()] || SELO.off;
   document.querySelectorAll('[data-selo]').forEach(el => { el.className = 'selo ' + cls; el.textContent = txt; });
 }
-const nomesAqui = () => { const n = P.lista.map(p => p.nome); return n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0] || ''; };
+const nomesAqui = () => { const n = P.lista.filter(p => !conta.so(p.id)).map(p => p.nome); return n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0] || ''; };
 const AVISO_TREINO = 'Este é um treino. Não é exame nem substitui avaliação profissional.';
 const fam = {
   code: '', status: 'off', busy: false, again: false, last: 0, timer: 0, novo: false, outra: '', pede: '', pend: false,
@@ -1676,7 +1680,10 @@ const fam = {
         if (code !== this.code) break;
         const estados = {};
         for (const p of P.lista) estados[p.id] = me && p.id === me.id ? S : readState(KEY + '.' + p.id);
-        const r = famJunta(P.lista, estados, remota, P.fora, Date.now(), this.igual);
+        /* quem entrou aqui só pela conta do Google não vai para a família */
+        const soConta = P.lista.filter(p => conta.so(p.id, remota));
+        const r = famJunta(P.lista.filter(p => !soConta.includes(p)), estados, remota, P.fora, Date.now(), this.igual, PMAX - soConta.length);
+        for (const p of soConta) { r.lista.push(p); r.estados[p.id] = estados[p.id]; }
         const eu = me ? (r.troca[me.id] || me.id) : '';
         /* no meio de um jogo ninguém some: se a pessoa saiu em outro aparelho, isso vale na próxima conferência */
         if (me && current && !r.lista.some(p => p.id === eu)) { ok = true; break; }
@@ -1693,6 +1700,7 @@ const fam = {
             if (me) S = r.estados[me.id]; else { entered = false; S = blank(); }
           }
           savePerfis();
+          conta.mudou(r.troca);
         }
         const quais = l => l.map(d => d.id + d.nome + d.com).join();
         const perguntaNova = quais(r.duvida) !== quais(this.duvida);
@@ -1714,7 +1722,7 @@ const fam = {
   },
   /* Depois de cada rodada: lê o registro de quem jogou, junta e sobe. Só o dele, para gastar pouca internet. */
   push() {
-    if (!this.on() || !me) return;
+    if (!this.on() || !me || conta.so(me.id)) return;
     this.pend = true;
     this.set('enviando');
     clearTimeout(this.timer);
@@ -1735,7 +1743,7 @@ const fam = {
         if (!r || r.fim) tudo = true;
         else {
           const m = merge(S, r.s);
-          if (sig(m) !== sig(S)) { S = m; saveLocal(); refresh(); }
+          if (sig(m) !== sig(S)) { S = m; saveLocal(); conta.push(); refresh(); }
           this.pend = false;
           await this.grava(id, famCorpo(me, S));
         }
@@ -1760,6 +1768,284 @@ const FAM_TEXT = {
   enviando: 'Enviando o progresso para a internet…',
   erro: 'Sem internet agora. O progresso fica guardado neste aparelho e sobe sozinho quando a internet voltar.',
   pergunta: 'Já existe alguém com o seu nome na família. Responda à pergunta no alto da tela. Até lá, o seu progresso fica só neste aparelho.',
+  recusado: 'A internet respondeu, mas não aceitou gravar. O que não subiu está guardado só neste aparelho, e o app tenta de novo na próxima rodada. Se continuar, avise quem cuida do app.',
+};
+
+/* Conta: cada pessoa pode entrar com o próprio Google. O caminho é ir à página do Google e voltar com um comprovante;
+   o banco troca o comprovante pelo código próprio da pessoa (uid) e só deixa ela ler e gravar contas/{uid}.
+   As duas chaves abaixo são públicas por natureza (identificam o app, não abrem nada). Vazias, o login não aparece. */
+const LOGIN_CHAVE = 'AIzaSyCWcy3rAfGzRRdojtutCPAfur8FTiCTbjA';
+const LOGIN_CLIENTE = '223522685944-3506prdk0lug2r1fsmj99dbck9t1rf1f.apps.googleusercontent.com';
+const LOGIN_TELA = 'https://accounts.google.com/o/oauth2/v2/auth';
+const LOGIN_TROCA = 'https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=';
+const LOGIN_RENOVA = 'https://securetoken.googleapis.com/v1/token?key=';
+const CKEY = 'sinapse.contas', VKEY = 'sinapse.volta', UID_RE = /^[A-Za-z0-9_-]{6,128}$/;
+const hexa = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const sorteia = () => hexa(crypto.getRandomValues(new Uint8Array(24)));
+const conta = {
+  /* de quem é cada conta neste aparelho: {pessoa: {uid, mail, rt, so}}. "so" = entrou só pela conta, fora da família */
+  links: {}, tok: {}, st: {}, ocup: {}, dnv: {}, suja: {}, timer: 0, last: 0,
+  /* login em andamento: sessao (quem o Google disse que é), pergunta (falta decidir), espera (buscando) e aviso */
+  sessao: null, pergunta: null, espera: false, aviso: '',
+  pode() { return !!LOGIN_CHAVE && !!LOGIN_CLIENTE && multi() && !!(window.crypto && crypto.subtle); },
+  tem(id) { return this.pode() && !!this.links[id]; },
+  estado(id) { const L = this.links[id]; return !L ? 'off' : !L.rt ? 'entrar' : this.st[id] || 'ligando'; },
+  mail(id) { return (this.links[id] && this.links[id].mail) || ''; },
+  /* A pessoa está fora da família? Com a lista da família em mãos, confere: voltou para lá ou foi tirada de lá. */
+  so(id, remota) {
+    const L = this.links[id];
+    if (!this.pode() || !L) return false;
+    const r = remota && remota.find(x => x.id === id);
+    const so = r ? !!r.fim && !r.para : !!L.so;
+    if (so !== !!L.so) { L.so = so; this.guarda(); }
+    return so;
+  },
+  load() {
+    this.links = {};
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem(CKEY)); } catch (e) { /* nada guardado */ }
+    for (const p of P.lista) {
+      const L = o && typeof o === 'object' ? o[p.id] : null;
+      if (L && UID_RE.test(String(L.uid || ''))) this.links[p.id] = {uid: String(L.uid), mail: String(L.mail || '').slice(0, 120), rt: String(L.rt || ''), so: !!L.so};
+    }
+  },
+  guarda() { try { localStorage.setItem(CKEY, JSON.stringify(this.links)); } catch (e) { /* sem armazenamento: vale até fechar a página */ } },
+  set(id, s) {
+    if (s === 'ok' && this.suja[id]) s = 'enviando';
+    this.st[id] = s;
+    if (!me || me.id !== id) return;
+    /* a sessão acabou: redesenha, para aparecer o botão de entrar de novo */
+    if (s === 'entrar') return refresh();
+    const el = document.getElementById('conta-text');
+    if (el) el.textContent = CONTA_TEXT[this.estado(id)] || '';
+    pintaSelos();
+  },
+  solta(id) { delete this.links[id]; delete this.st[id]; delete this.suja[id]; this.guarda(); },
+  /* a família juntou ou tirou alguém deste aparelho: a conta acompanha a pessoa */
+  mudou(troca) {
+    for (const de in troca || {}) if (this.links[de]) { if (!this.links[troca[de]]) this.links[troca[de]] = this.links[de]; delete this.links[de]; }
+    for (const id in this.links) if (!P.lista.some(p => p.id === id)) delete this.links[id];
+    this.guarda();
+    this.sync();
+  },
+
+  /* ---- ida e volta do Google ---- */
+  aqui() { return location.origin + location.pathname.replace(/index\.html$/, ''); },
+  async vai(op, id) {
+    const est = sorteia(), cru = sorteia();
+    const nonce = hexa(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(cru)));
+    try { localStorage.setItem(VKEY, JSON.stringify({est, cru, nonce, op, id: id || '', t: Date.now()})); } catch (e) { this.aviso = 'Este navegador não deixa guardar dados. Sem isso não dá para entrar com o Google.'; render(); return; }
+    location.assign(LOGIN_TELA + '?' + new URLSearchParams({client_id: LOGIN_CLIENTE, redirect_uri: this.aqui(), response_type: 'id_token', scope: 'openid email', state: est, nonce, prompt: 'select_account'}));
+  },
+  /* A página abriu com a resposta do Google no endereço? Guarda e limpa o endereço na hora. */
+  volta() {
+    if (!this.pode() || !/^#(.*&)?(id_token|error)=/.test(location.hash)) return false;
+    const q = new URLSearchParams(location.hash.slice(1));
+    let v = null;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* o endereço fica como está */ }
+    try { v = JSON.parse(localStorage.getItem(VKEY)); localStorage.removeItem(VKEY); } catch (e) { /* sem pedido guardado */ }
+    if (q.get('error')) { this.aviso = 'Você voltou do Google sem entrar. Nada mudou.'; return true; }
+    let c = null;
+    try { c = JSON.parse(decodeURIComponent(escape(atob(q.get('id_token').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { /* comprovante estragado */ }
+    /* só vale a resposta do pedido feito neste aparelho, há pouco, para este app */
+    if (!v || !c || !v.est || q.get('state') !== v.est || c.nonce !== v.nonce || c.aud !== LOGIN_CLIENTE || Date.now() - v.t > 15 * 60000) {
+      this.aviso = 'Não deu para confirmar a entrada com o Google. Nada mudou. Tente de novo por aqui.';
+      return true;
+    }
+    this.espera = true;
+    this.entra(q.get('id_token'), v);
+    return true;
+  },
+  async entra(comprovante, v) {
+    let erro = '';
+    try {
+      const r = await famFetch(LOGIN_TROCA + LOGIN_CHAVE, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({postBody: new URLSearchParams({id_token: comprovante, providerId: 'google.com', nonce: v.cru}).toString(), requestUri: this.aqui(), returnSecureToken: true})});
+      if (!r.ok) throw new Error('leitura ' + r.status);
+      const d = await r.json();
+      if (!UID_RE.test(String(d.localId || '')) || !d.refreshToken || !d.idToken) throw new Error('leitura 0');
+      const L = {uid: String(d.localId), mail: String(d.email || ''), rt: String(d.refreshToken), so: false};
+      this.tok[L.uid] = {t: d.idToken, ate: Date.now() + (Number(d.expiresIn) || 3600) * 1000};
+      const reg = await this.le(L);
+      this.sessao = {L, reg, op: v.op};
+      erro = this.decide(v.op, v.id);
+    } catch (e) {
+      erro = famFalha(e) === 'erro' ? 'Sem internet agora. Nada mudou. Tente entrar de novo depois.' : 'O Google confirmou a conta, mas o app não conseguiu abrir o seu progresso. Nada mudou. Tente de novo.';
+    }
+    this.espera = false;
+    if (erro) { this.aviso = erro; this.sessao = null; this.pergunta = null; }
+    render();
+  },
+  /* De quem é esta conta aqui? Só junta sozinho quando o registro prova que é a mesma pessoa. */
+  decide(op, id) {
+    const {L, reg} = this.sessao, dono = P.lista.find(p => this.links[p.id] && this.links[p.id].uid === L.uid);
+    if (op === 'ligar') {
+      const p = P.lista.find(x => x.id === id);
+      if (!p) return 'Essa pessoa não está mais neste aparelho. Nada mudou.';
+      if (dono && dono !== p) return 'A conta ' + L.mail + ' já é de ' + dono.nome + ' neste aparelho. Cada pessoa usa a própria conta. Nada mudou.';
+      const ant = this.links[p.id];
+      if (ant && ant.uid !== L.uid) return p.nome + ' já usa outra conta (' + ant.mail + '). Entre com ela, ou saia dela antes em Ajustes. Nada mudou.';
+      if (!reg || dono || reg.id === p.id) this.prende(p);
+      else this.pergunta = {tipo: 'mesma', id: p.id};
+      return '';
+    }
+    if (dono) { this.prende(dono); return ''; }
+    if (!reg) { this.pergunta = {tipo: 'nova'}; return ''; }
+    const igual = P.lista.find(p => p.id === reg.id);
+    if (igual && !this.links[igual.id]) { this.prende(igual); return ''; }
+    const nome = P.lista.find(p => !this.links[p.id] && chave(p.nome) === chave(reg.nome));
+    if (nome) { this.pergunta = {tipo: 'mesma', id: nome.id, outra: true}; return ''; }
+    return this.chega();
+  },
+  /* Liga a conta a uma pessoa deste aparelho. "une": os dois progressos nasceram separados e são somados. */
+  prende(p, une) {
+    const {L, reg, op} = this.sessao, ant = this.links[p.id];
+    this.sessao = null; this.pergunta = null; this.aviso = '';
+    L.so = ant ? ant.so : L.so;
+    if (reg) {
+      const s = readState(KEY + '.' + p.id), m = une ? famUne(s, reg.s) : merge(s, reg.s);
+      try { localStorage.setItem(KEY + '.' + p.id, JSON.stringify(m)); } catch (e) { /* sem armazenamento: a conferência tenta de novo */ }
+      if ((une || reg.mu > (p.mu || 0)) && !P.lista.some(x => x !== p && chave(x.nome) === chave(reg.nome))) { p.nome = reg.nome; p.mu = Math.max(reg.mu, p.mu || 0); savePerfis(); }
+    }
+    this.links[p.id] = L; this.st[p.id] = 'ligando'; this.guarda();
+    if (op === 'ligar') { try { history.replaceState(null, '', '#ajustes'); } catch (e) { /* abre no treino */ } }
+    fam.sync();
+    entrar(p);
+  },
+  /* A conta já tem progresso e a pessoa ainda não está neste aparelho: ela entra. */
+  chega() {
+    const {L, reg} = this.sessao;
+    if (P.lista.length >= PMAX) return 'Este aparelho já tem ' + PMAX + ' pessoas. Nada mudou.';
+    let id = reg.id, nome = reg.nome, n = 2;
+    if (!id || P.lista.some(p => p.id === id)) id = novoPerfil({lista: []}, reg.nome).perfil.id;
+    while (P.lista.some(p => chave(p.nome) === chave(nome))) nome = limpaNome(reg.nome.slice(0, NOME_MAX - 3)) + ' ' + n++;
+    const usados = P.lista.map(x => x.cor);
+    const p = {id, nome, cor: reg.cor && !usados.includes(reg.cor) ? reg.cor : TONS.find(c => !usados.includes(c)) || TONS[0], criado: reg.criado || Date.now(), mu: reg.mu};
+    try { localStorage.setItem(KEY + '.' + id, JSON.stringify(reg.s)); } catch (e) { return 'Este aparelho não deixou guardar o progresso. Nada mudou.'; }
+    P.lista.push(p); savePerfis();
+    L.so = true;
+    this.sessao = null; this.pergunta = null; this.aviso = '';
+    this.links[id] = L; this.st[id] = 'ligando'; this.guarda();
+    entrar(p);
+    return '';
+  },
+  desiste() { this.sessao = null; this.pergunta = null; this.aviso = ''; gateForm = false; render(); },
+  /* Sai da conta neste aparelho. Antes confere se tudo subiu, para nenhuma rodada se perder. */
+  async sai() {
+    if (!me || !this.links[me.id]) return '';
+    const p = me, L = this.links[p.id];
+    await this.um(p.id);
+    if (me !== p || this.links[p.id] !== L) return '';
+    if (this.estado(p.id) !== 'ok') return 'Não deu para conferir se tudo está salvo na conta. Tente de novo com internet, para não perder rodadas.';
+    const fica = fam.on() && !this.so(p.id);
+    this.solta(p.id); delete this.tok[L.uid];
+    if (!fica) {
+      P.lista = P.lista.filter(x => x !== p); savePerfis();
+      try { localStorage.removeItem(KEY + '.' + p.id); } catch (e) { /* nada a apagar */ }
+    }
+    sair();
+    return '';
+  },
+
+  /* ---- gravação ---- */
+  async token(L) {
+    const c = this.tok[L.uid];
+    if (c && c.ate - Date.now() > 60000) return c.t;
+    const r = await famFetch(LOGIN_RENOVA + LOGIN_CHAVE, {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: new URLSearchParams({grant_type: 'refresh_token', refresh_token: L.rt}).toString()});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const m = String((d.error && d.error.message) || '');
+      if (/TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN|INVALID_GRANT/.test(m)) throw new Error('sessao');
+      throw new Error('leitura ' + r.status);
+    }
+    if (String(d.user_id) !== L.uid) throw new Error('sessao');
+    if (d.refresh_token && d.refresh_token !== L.rt) { L.rt = String(d.refresh_token); this.guarda(); }
+    this.tok[L.uid] = {t: d.id_token, ate: Date.now() + (Number(d.expires_in) || 3600) * 1000};
+    return d.id_token;
+  },
+  async pede(L, opt) {
+    for (let i = 0; ; i++) {
+      const t = await this.token(L), o = Object.assign({}, opt);
+      o.headers = Object.assign({Authorization: 'Bearer ' + t}, o.headers);
+      const r = await famFetch(FAM_BASE + '/contas/' + L.uid, o);
+      if (r.status !== 401 || i) return r;
+      delete this.tok[L.uid];
+    }
+  },
+  async le(L) {
+    const r = await this.pede(L);
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('leitura ' + r.status);
+    const x = await r.json(), j = x.fields && x.fields.j && x.fields.j.stringValue;
+    let id = '';
+    try { id = String(JSON.parse(j).id || ''); } catch (e) { /* cai no erro abaixo */ }
+    const reg = typeof j === 'string' ? famLe(PID_RE.test(id) ? id : 'pconta', j) : null;
+    /* registro que não dá para ler nunca é tratado como conta vazia, para não ser sobrescrito */
+    if (!reg) throw new Error('leitura 0');
+    if (!PID_RE.test(id)) reg.id = '';
+    return reg;
+  },
+  async grava(L, corpo) {
+    const r = await this.pede(L, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({fields: {j: {stringValue: JSON.stringify(corpo)}}})});
+    if (!r.ok) throw new Error('gravação ' + r.status);
+  },
+  /* Confere uma pessoa: lê a conta, junta com o que está aqui e sobe o que faltar. */
+  async um(id) {
+    const L = this.links[id];
+    if (!this.pode() || !L || !L.rt) return;
+    if (this.ocup[id]) { this.dnv[id] = true; return this.ocup[id]; }
+    const faz = async () => {
+      do {
+        this.dnv[id] = false;
+        const r = await this.le(L), p = P.lista.find(x => x.id === id);
+        if (!p || this.links[id] !== L) return '';
+        const eu = me && me.id === id, s = eu ? S : readState(KEY + '.' + id), m = r ? merge(s, r.s) : s;
+        const novo = !!r && r.mu > (p.mu || 0);
+        let mexeu = false;
+        if (novo && (r.nome !== p.nome) && !P.lista.some(x => x !== p && chave(x.nome) === chave(r.nome))) { p.nome = r.nome; p.mu = r.mu; savePerfis(); mexeu = true; }
+        if (sig(m) !== sig(s)) {
+          if (eu) { S = m; saveLocal(); fam.push(); }
+          else { try { localStorage.setItem(KEY + '.' + id, JSON.stringify(m)); } catch (e) { /* segue na próxima */ } }
+          mexeu = true;
+        }
+        this.suja[id] = false;
+        /* o nome da conta só muda quando a pessoa troca de nome; o número que esta tela põe para diferenciar não sobe */
+        const q = r && r.mu >= (p.mu || 0) ? r : p;
+        if (!r || !r.id || sig(m) !== sig(r.s) || r.nome !== q.nome) await this.grava(L, Object.assign({id: (r && r.id) || id}, famCorpo({nome: q.nome, cor: q.cor || p.cor, criado: p.criado, mu: q.mu}, m)));
+        if (mexeu) refresh();
+      } while (this.dnv[id]);
+      return 'ok';
+    };
+    this.ocup[id] = faz().catch(e => {
+      if (e && e.message === 'sessao') { L.rt = ''; this.guarda(); return 'entrar'; }
+      this.suja[id] = true;
+      return famFalha(e);
+    }).then(s => { this.ocup[id] = null; if (s && this.links[id] === L) this.set(id, s); else if (this.links[id] && this.links[id] !== L) return this.um(id); });
+    return this.ocup[id];
+  },
+  async sync() {
+    if (!this.pode()) return;
+    this.last = Date.now();
+    await Promise.all(Object.keys(this.links).map(id => this.um(id)));
+  },
+  push() {
+    if (!me || !this.tem(me.id) || !this.links[me.id].rt) return;
+    const id = me.id;
+    this.suja[id] = true;
+    this.set(id, 'enviando');
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.um(id), 900);
+  },
+  acorda(min) {
+    if (current || Date.now() - this.last < (min || 0)) return;
+    this.sync();
+  },
+};
+const CONTA_TEXT = {
+  ligando: 'Conectando com a sua conta…',
+  ok: 'O seu progresso está guardado aqui e na sua conta. Em outro aparelho, é só entrar com o mesmo Google.',
+  enviando: 'Enviando o progresso para a sua conta…',
+  erro: 'Sem internet agora. O progresso fica guardado neste aparelho e sobe sozinho quando a internet voltar.',
+  entrar: 'O Google pediu para você entrar de novo. Até lá, o progresso fica guardado neste aparelho.',
   recusado: 'A internet respondeu, mas não aceitou gravar. O que não subiu está guardado só neste aparelho, e o app tenta de novo na próxima rodada. Se continuar, avise quem cuida do app.',
 };
 
@@ -3298,17 +3584,54 @@ function resumoDe(s) {
 function entrar(p) {
   me = p; gateForm = false; fam.novo = false;
   if (multi()) S = loadLocal();
-  entered = true;
+  entered = true; conta.aviso = '';
   audioInit();
   render();
   fam.acorda(20000);
+  if (conta.tem(p.id)) conta.um(p.id);
 }
 function sair() {
-  entered = false; gateForm = false; askReset = false; askDel = false; askLink = false; askOff = false; askEnvio = '';
+  entered = false; gateForm = false; askReset = false; askDel = false; askLink = false; askOff = false; askEnvio = ''; askConta = false;
+  const eu = me;
   if (multi()) { me = null; S = blank(); }
   render();
   if (P.fora.length) fam.sync(); else fam.acorda(5000);
+  /* saiu antes de a última rodada subir: sobe agora */
+  if (eu && conta.suja[eu.id]) conta.um(eu.id);
 }
+/* Perguntas do login do Google, na tela de entrada. */
+function perguntaConta() {
+  const q = conta.pergunta, L = conta.sessao && conta.sessao.L, reg = conta.sessao && conta.sessao.reg;
+  if (!q || !L) return null;
+  if (q.tipo === 'nova') {
+    if (gateForm) return null;
+    const livres = P.lista.filter(p => !conta.links[p.id]);
+    return h('section', {class: 'namebox igual'},
+      h('h2', null, 'Conta nova. Quem é você?'),
+      h('p', null, 'A conta ' + L.mail + ' ainda não tem progresso. Se você já joga aqui, toque no seu nome: o seu progresso vai para a conta.'),
+      h('div', {class: 'actions'},
+        livres.map(p => h('button', {class: 'btn-quiet', onclick: () => conta.prende(p)}, 'Sou ' + p.nome)),
+        P.lista.length < PMAX ? h('button', {class: livres.length ? 'btn-quiet' : 'btn-primary', onclick: () => { gateForm = true; render(); const el = document.getElementById('nome'); if (el) el.focus(); }}, 'Sou outra pessoa') : null,
+        h('button', {class: 'btn-quiet', onclick: () => conta.desiste()}, 'Cancelar')));
+  }
+  const p = P.lista.find(x => x.id === q.id);
+  if (!p || !reg) return null;
+  const linha = (onde, s) => h('li', null, h('b', null, onde + ': '), resumoDe(s).join(' · '));
+  return h('section', {class: 'namebox igual'},
+    h('h2', null, '“' + p.nome + '” deste aparelho e “' + reg.nome + '” da conta são a mesma pessoa?'),
+    h('p', null, 'Conta: ' + L.mail),
+    h('ul', null, linha('Neste aparelho', readState(KEY + '.' + p.id)), linha('Na conta', reg.s)),
+    h('p', null, 'Se forem, os dois progressos são somados, e depois não dá para separar.'),
+    h('div', {class: 'actions'},
+      h('button', {class: 'btn-primary', onclick: () => conta.prende(p, true)}, 'Sim, juntar'),
+      h('button', {class: 'btn-quiet', onclick: () => {
+        if (!q.outra) { conta.desiste(); conta.aviso = 'Nada mudou. Para ' + p.nome + ', entre com a conta Google dessa pessoa.'; render(); return; }
+        const e = conta.chega();
+        if (e) { conta.desiste(); conta.aviso = e; render(); }
+      }}, 'Não, é outra pessoa'),
+      h('button', {class: 'btn-quiet', onclick: () => conta.desiste()}, 'Cancelar')));
+}
+const botaoGoogle = () => conta.pode() ? h('button', {class: 'btn-quiet', onclick: () => conta.vai('entrar')}, 'Entrar com o Google') : null;
 /* Nome igual ao de alguém da família: só a pessoa sabe se é ela mesma em outro aparelho ou outra pessoa. */
 let askNome = '';
 function perguntaNome(d) {
@@ -3344,10 +3667,15 @@ function viewGate() {
   const many = multi(), lista = pessoas(), ligado = fam.on();
   /* aparelho recém-ligado: espera os nomes da família chegarem antes de pedir um nome novo */
   const espera = ligado && !lista.length && !gateForm && fam.status === 'ligando';
+  const nova = !!conta.pergunta && conta.pergunta.tipo === 'nova';
   const form = !espera && (gateForm || !lista.length);
   const canvas = h('canvas', {'aria-hidden': 'true'});
   let body, aviso = null;
-  if (fam.pede) {
+  if (conta.pergunta && !(nova && form)) {
+    aviso = perguntaConta();
+  } else if (conta.aviso) {
+    aviso = h('p', {class: 'gate-ok', role: 'status'}, conta.aviso);
+  } else if (fam.pede) {
     aviso = h('section', {class: 'namebox'},
       h('p', null, h('b', null, 'Ligar este aparelho à família?'), ' O nome e o progresso de ' + nomesAqui() + ' vão para a internet e aparecem em todos os aparelhos ligados. Quem tiver o link vê e muda esses dados.'),
       h('div', {class: 'actions'},
@@ -3366,7 +3694,11 @@ function viewGate() {
       ? 'Aparelho ligado à família, mas não deu para buscar os nomes na internet agora. O app tenta de novo depois.'
       : lista.length ? 'Pronto! Este aparelho está ligado à família. É só tocar no seu nome.' : 'Pronto! Este aparelho está ligado à família. Escreva o seu nome para começar.');
   }
-  if (espera) {
+  if (conta.espera) {
+    body = h('section', {class: 'who-sec'}, h('h2', {role: 'status'}, 'Abrindo a sua conta…'));
+  } else if (aviso && conta.pergunta) {
+    body = null;
+  } else if (espera) {
     body = h('section', {class: 'who-sec'},
       h('h2', {role: 'status'}, 'Buscando os nomes da família…'),
       h('button', {class: 'btn-quiet', onclick: () => { gateForm = true; render(); const el = document.getElementById('nome'); if (el) el.focus(); }}, 'Entrar com um nome novo'));
@@ -3376,6 +3708,7 @@ function viewGate() {
     const go = () => {
       const r = criarPessoa(input.value);
       if (r.erro) { err.textContent = r.erro; input.focus(); return; }
+      if (nova && conta.sessao) { conta.sessao.reg = null; conta.sessao.L.so = true; conta.prende(r.perfil); return; }
       entrar(r.perfil);
     };
     input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
@@ -3385,18 +3718,19 @@ function viewGate() {
       input, err,
       h('div', {class: 'actions'},
         h('button', {class: 'btn-primary big', onclick: go}, 'Entrar'),
-        lista.length ? h('button', {class: 'btn-quiet', onclick: () => { gateForm = false; render(); }}, 'Voltar') : null),
-      h('p', {class: 'muted'}, ligado ? 'Sem senha. O nome e o progresso valem em todo aparelho ligado à família.' : many ? 'Sem senha. O nome e o progresso ficam guardados só neste aparelho.' : 'Sem senha. O nome e o progresso ficam na sua conta.'));
+        lista.length ? h('button', {class: 'btn-quiet', onclick: () => { gateForm = false; render(); }}, 'Voltar') : nova ? h('button', {class: 'btn-quiet', onclick: () => conta.desiste()}, 'Cancelar') : botaoGoogle()),
+      h('p', {class: 'muted'}, nova ? 'Conta ' + conta.sessao.L.mail + '. O seu progresso vai ficar guardado nela.' : ligado ? 'Sem senha. O nome e o progresso valem em todo aparelho ligado à família.' : many ? 'Sem senha. O nome e o progresso ficam guardados só neste aparelho.' : 'Sem senha. O nome e o progresso ficam na sua conta.'));
   } else {
     body = h('section', {class: 'who-sec'},
       h('h2', null, many ? 'Quem vai treinar?' : 'Pronto para treinar?'),
       h('div', {class: 'people'},
         lista.map(p => {
           const r = resumoDe(many ? readState(KEY + '.' + p.id) : S);
-          return h('button', {class: 'wcard', onclick: () => entrar(p)}, avatar(p), h('span', null, h('b', null, p.nome), h('small', null, r[0]), h('small', null, r[1])));
+          return h('button', {class: 'wcard', onclick: () => entrar(p)}, avatar(p), h('span', null, h('b', null, p.nome), h('small', null, r[0]), h('small', null, r[1]), conta.tem(p.id) ? h('small', null, 'Conta Google') : null));
         }),
         many && lista.length < PMAX ? h('button', {class: 'wcard new', onclick: () => { gateForm = true; render(); const el = document.getElementById('nome'); if (el) el.focus(); }},
           h('span', {class: 'ava plus', 'aria-hidden': 'true'}, '+'), h('span', null, h('b', null, 'Novo jogador'), h('small', null, 'Cada pessoa tem a sua jornada'))) : null),
+      botaoGoogle(),
       h('p', {class: 'gate-foot'}, ligado ? 'Sem senha: é só tocar no seu nome. O progresso acompanha você em todo aparelho ligado à família.' : many ? 'Sem senha: é só tocar no seu nome. Cada pessoa tem os seus níveis e a sua jornada.' : 'Sem senha: é só tocar no seu nome.'));
   }
   const root = h('div', {class: 'gate'}, canvas, h('div', {class: 'gate-in'}, h('div', {class: 'gate-box'},
@@ -3570,7 +3904,25 @@ function viewProg() {
       h('p', {class: 'note', style: 'margin-top:16px'}, 'Como ler: o nível sobe com 85% de acerto ou mais, fica igual entre 60% e 84% e desce abaixo de 60%. A linha tracejada marca os 85%. Assim cada jogo fica sempre no limite do que dá para fazer, sem ficar fácil nem impossível.')));
 }
 
-let askReset = false, askDel = false, askLink = false, askOff = false, askEnvio = '';
+let askReset = false, askDel = false, askLink = false, askOff = false, askEnvio = '', askConta = false;
+/* Ajustes: a conta do Google da pessoa. */
+function contaRow() {
+  if (!conta.pode() || !me) return null;
+  const L = conta.links[me.id], msg = h('p', {class: 'err', role: 'status'});
+  if (!L) return h('div', {class: 'row'},
+    h('div', null, h('h3', null, 'Sua conta'), h('p', null, 'Entre com o seu Google para achar o seu progresso em qualquer aparelho. Só você abre o que está na conta. Cada pessoa usa a própria.')),
+    h('button', {class: 'btn-primary', onclick: () => conta.vai('ligar', me.id)}, 'Entrar com o Google'));
+  const fica = fam.on() && !conta.so(me.id);
+  const sai = h('button', {class: 'btn-danger', onclick: async () => { sai.disabled = true; msg.textContent = 'Conferindo se tudo está salvo…'; const e = await conta.sai(); if (e) { sai.disabled = false; msg.textContent = e; } }}, 'Sim, sair da conta');
+  return h('div', {class: 'row'},
+    h('div', null, h('h3', null, 'Sua conta'), h('p', null, h('b', null, L.mail || 'Google')), h('p', {id: 'conta-text'}, CONTA_TEXT[conta.estado(me.id)] || ''),
+      askConta ? h('p', null, fica ? 'O progresso continua na conta. Aqui, ' + me.nome + ' continua pela família.' : 'O progresso continua na conta. Neste aparelho, o nome sai da tela de entrada e volta quando você entrar de novo.') : null, msg),
+    askConta
+      ? h('div', {class: 'actions'}, sai, h('button', {class: 'btn-quiet', onclick: () => { askConta = false; render(); }}, 'Cancelar'))
+      : h('div', {class: 'actions'},
+          L.rt ? null : h('button', {class: 'btn-primary', onclick: () => conta.vai('ligar', me.id)}, 'Entrar de novo'),
+          L.rt ? h('button', {class: 'btn-quiet', onclick: () => { askConta = true; askReset = false; askDel = false; render(); }}, 'Sair da conta') : null));
+}
 /* Ajustes: criar o link da família, mandar para os outros aparelhos ou ligar este por um link que já existe. */
 function famRow() {
   if (!fam.pode()) return null;
@@ -3591,13 +3943,13 @@ function famRow() {
     };
     campo.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); liga(); } });
     return h('div', {class: 'row'},
-      h('div', null, h('h3', null, 'Usar em outros aparelhos'), h('p', {id: 'fam-text'}, FAM_TEXT.off), msg),
+      h('div', null, h('h3', null, 'Usar em outros aparelhos'), h('p', {id: 'fam-text'}, conta.tem(me.id) ? 'Para o seu progresso, a sua conta já basta. O link da família serve para dividir os nomes deste aparelho com outro: quem tem o link vê e joga com eles.' : FAM_TEXT.off), msg),
       askLink
         ? h('div', {class: 'actions'}, campo,
             h('button', {class: 'btn-primary', onclick: liga}, 'Ligar este aparelho'),
             h('button', {class: 'btn-quiet', onclick: () => { askLink = false; render(); }}, 'Cancelar'))
         : h('div', {class: 'actions'},
-            h('button', {class: 'btn-primary', onclick: () => { askEnvio = 'criar'; render(); }}, 'Criar o link da família'),
+            h('button', {class: conta.tem(me.id) ? 'btn-quiet' : 'btn-primary', onclick: () => { askEnvio = 'criar'; render(); }}, 'Criar o link da família'),
             h('button', {class: 'btn-quiet', onclick: () => { askLink = true; askReset = false; askDel = false; render(); const el = document.getElementById('fam-link'); if (el) el.focus(); }}, 'Já tenho um link')));
   }
   const caixa = h('input', {class: 'field sm link', id: 'fam-link', type: 'text', readonly: true, value: fam.link(), 'aria-label': 'Link da família', onclick: e => e.target.select()});
@@ -3623,13 +3975,13 @@ function famRow() {
     askOff ? null : caixa);
 }
 function viewCfg() {
-  const many = multi(), ligado = fam.on();
+  const many = multi(), ligado = fam.on() && !conta.so(me.id), naConta = conta.tem(me.id);
   const nome = h('input', {class: 'field sm', id: 'cfg-nome', name: 'nome', type: 'text', maxlength: NOME_MAX, autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', value: me.nome});
   const nomeMsg = h('p', {class: 'err', role: 'status'});
   const salvaNome = () => { const m = renomear(nome.value); if (m) nomeMsg.textContent = m; else render(); };
   nome.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); salvaNome(); } });
   const delRow = !many ? null : h('div', {class: 'row'},
-    h('div', null, h('h3', null, 'Remover ' + me.nome + (ligado ? ' da família' : ' deste aparelho')), h('p', null, askDel ? 'Isso apaga o nome e todo o progresso de ' + me.nome + (ligado ? ' em todos os aparelhos da família.' : ' neste aparelho.') + ' Não dá para desfazer.' : 'Tira o nome da tela de entrada e apaga o progresso dessa pessoa' + (ligado ? ', em todos os aparelhos da família.' : '.'))),
+    h('div', null, h('h3', null, 'Remover ' + me.nome + (ligado ? ' da família' : ' deste aparelho')), h('p', null, askDel ? 'Isso apaga o nome e todo o progresso de ' + me.nome + (ligado ? ' em todos os aparelhos da família.' : ' neste aparelho.') + (naConta ? ' O que está na conta Google continua lá.' : '') + ' Não dá para desfazer.' : 'Tira o nome da tela de entrada e apaga o progresso dessa pessoa' + (ligado ? ', em todos os aparelhos da família.' : '.'))),
     askDel
       ? h('div', {class: 'actions'},
           h('button', {class: 'btn-danger', onclick: () => { removerPessoa(); sair(); }}, 'Sim, remover'),
@@ -3648,8 +4000,9 @@ function viewCfg() {
       h('div', {class: 'row'}, h('div', null, h('h3', null, h('label', {for: 'cfg-nome'}, 'Seu nome')), h('p', null, 'É como você aparece na tela de entrada.'), nomeMsg), nome, h('button', {class: 'btn-quiet', onclick: salvaNome}, 'Salvar nome')),
       many ? h('div', {class: 'row'}, h('div', null, h('h3', null, 'Outra pessoa vai treinar?'), h('p', null, 'Cada pessoa entra com o próprio nome e tem a sua jornada.')), h('button', {class: 'btn-quiet', onclick: sair}, 'Trocar de pessoa')) : null,
       h('div', {class: 'row'}, h('div', null, h('h3', null, 'Som'), h('p', null, 'Um toque curto no acerto e no erro. Pode desligar se incomodar.')), som),
+      contaRow(),
       famRow() || h('div', {class: 'row'}, h('div', null, h('h3', null, 'Onde o progresso fica'), h('p', {id: 'cloud-text'}, CLOUD_TEXT[cloud.status] || CLOUD_TEXT.local))),
-      h('div', {class: 'row'}, h('div', null, h('h3', null, 'Recomeçar do zero'), h('p', null, askReset ? (many ? 'Isso apaga níveis, XP e histórico de ' + me.nome + (ligado ? ' em todos os aparelhos da família.' : ' neste aparelho.') + ' Não dá para desfazer.' : 'Isso apaga níveis, XP e histórico em todos os aparelhos desta conta. Não dá para desfazer.') : 'Apaga níveis, XP e histórico de ' + me.nome + '. O nome continua.')), resetRow),
+      h('div', {class: 'row'}, h('div', null, h('h3', null, 'Recomeçar do zero'), h('p', null, askReset ? (many ? 'Isso apaga níveis, XP e histórico de ' + me.nome + (naConta ? ' em todos os aparelhos e na conta.' : ligado ? ' em todos os aparelhos da família.' : ' neste aparelho.') + ' Não dá para desfazer.' : 'Isso apaga níveis, XP e histórico em todos os aparelhos desta conta. Não dá para desfazer.') : 'Apaga níveis, XP e histórico de ' + me.nome + '. O nome continua.')), resetRow),
       delRow,
       installRow()),
     h('section', {class: 'panel'},
@@ -3694,21 +4047,23 @@ function start() {
   app = document.getElementById('app');
   P = loadPerfis();
   fam.load();
-  famHash();
+  conta.load();
+  if (!conta.volta()) famHash();
   S = loadLocal();
   if (solo()) soloSetup();
   render();
   if (!fam.busy) fam.sync();
+  conta.sync();
   addEventListener('hashchange', () => {
     if (famHash()) {
       /* o link pede uma resposta: volta para a tela de entrada, onde a pergunta aparece */
       if (!entered) render(); else if ((fam.pede || fam.outra) && !current) sair();
       return;
     }
-    askReset = false; askDel = false; askLink = false; askOff = false; askEnvio = ''; refresh();
+    askReset = false; askDel = false; askLink = false; askOff = false; askEnvio = ''; askConta = false; refresh();
   });
-  addEventListener('online', () => fam.acorda(0));
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fam.acorda(60000); });
+  addEventListener('online', () => { fam.acorda(0); conta.acorda(0); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { fam.acorda(60000); conta.acorda(60000); } });
   /* chegou progresso da conta: o nome vem junto */
   onRemote = () => { if (me && !multi()) me = pessoas()[0] || me; refresh(); };
   cloud.onchange = () => { const el = document.getElementById('cloud-text'); if (el) el.textContent = CLOUD_TEXT[cloud.status] || CLOUD_TEXT.local; };

@@ -1,0 +1,26 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Sinapse: cada familia tem um codigo secreto de 24 letras e numeros.
+    // Quem tem o codigo le e grava as pessoas daquela familia. Ninguem lista familias nem apaga.
+    match /familias/{codigo}/pessoas/{pid} {
+      allow get, list: if codigo.matches('^[a-hjkmnp-z2-9]{24}$');
+      allow create, update: if codigo.matches('^[a-hjkmnp-z2-9]{24}$')
+        && pid.matches('^[a-z0-9]{4,16}$')
+        && request.resource.data.keys().hasOnly(['j'])
+        && request.resource.data.j is string
+        && request.resource.data.j.size() < 300000;
+    }
+    // Conta: so a propria pessoa, entrando pelo Google, le e grava o seu registro. Ninguem lista nem apaga.
+    match /contas/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.resource.data.keys().hasOnly(['j'])
+        && request.resource.data.j is string
+        && request.resource.data.j.size() < 300000;
+    }
+  }
+}
