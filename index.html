@@ -531,37 +531,86 @@ function norm(s) {
 }
 const clone = o => JSON.parse(JSON.stringify(o));
 
-/* Junta o progresso de dois aparelhos sem perder jogada nenhuma. */
-function merge(a, b) {
+/* ---- Junção de dois aparelhos ----
+   A verdade são as rodadas: cada uma entra uma vez só. Pontos, contagens e minutos saem da soma delas, mais o que
+   veio de antes do histórico. O nível é refeito rodada a rodada, na ordem; nunca é copiado de quem jogou por último.
+   Campos da rodada que servem só para isto: n = nível depois dela, d = segundos que ela somou no dia,
+   v = jogada num aparelho que ainda não sabia que o progresso foi apagado (vale ponto, não vale nível). */
+const rid = r => r.g + ':' + r.t;
+const segs = r => r.d != null ? Number(r.d) || 0 : Math.round(Number(r.s) || 0);
+const diaDe = r => dateKey(new Date(r.t));
+/* Progresso de um aparelho que não sabia do apagamento: sobra só o que foi jogado depois. */
+function soDepois(s, rz) {
+  const o = blank();
+  o.cfg = s.cfg; o.reset = rz;
+  o.hist = s.hist.filter(r => r.t > rz).map(r => Object.assign({}, r, {v: 1}));
+  for (const r of o.hist) {
+    const g = o.games[r.g] || (o.games[r.g] = {lvl: 1, best: 1, plays: 0, t: 0}), k = diaDe(r), d = o.days[k] || (o.days[k] = {n: 0, s: 0});
+    o.xp += Number(r.x) || 0; g.plays++; g.t = Math.max(g.t, r.t); d.n++; d.s += segs(r);
+  }
+  o.up = o.hist.length ? Math.max(s.up, rz) : rz;
+  return o;
+}
+/* Anota em cada rodada antiga o nível em que ela deixou o jogo: é o nível da rodada seguinte do mesmo jogo. */
+function comNivel(s) {
+  const seg = {}, h = s.hist.slice().sort((x, y) => x.t - y.t);
+  for (let i = h.length - 1; i >= 0; i--) {
+    const r = h[i], l = Number(r.l) || 1, g = s.games[r.g], q = seg[r.g];
+    const dica = q ? Number(q.l) || 1 : g && g.t === r.t ? g.lvl : 0;
+    if (!r.n) h[i] = Object.assign({}, r, {n: dica && Math.abs(dica - l) <= 1 ? dica : nextLevel(l, (Number(r.a) || 0) / 100)});
+    seg[r.g] = h[i];
+  }
+  return h;
+}
+/* Nível de cada jogo, refeito. Rodada de nível menor que o atual veio de aparelho atrasado e não derruba ninguém. */
+function niveis(h) {
+  const L = {};
+  for (const r of h) if (!r.v && (!L[r.g] || (Number(r.l) || 1) >= L[r.g])) L[r.g] = r.n;
+  return L;
+}
+/* Nível que o aparelho tem e as rodadas guardadas não explicam (rodadas antigas já saíram do histórico). */
+function ancoras(s, h) {
+  const L = niveis(h), out = [];
+  for (const id in s.games) { const g = s.games[id], l = g.lvl || 1; if (L[id] !== l) out.push({t: g.t || 0, g: id, l, n: l}); }
+  return out;
+}
+/* Junta dois progressos da mesma pessoa. "soma": nasceram separados, então o que veio de antes do histórico também soma. */
+function merge(a, b, soma) {
   a = norm(clone(a)); b = norm(clone(b));
   const rz = Math.max(a.reset, b.reset);
-  if (a.up < rz) { a = blank(); a.reset = rz; a.up = rz; }
-  if (b.up < rz) { b = blank(); b.reset = rz; b.up = rz; }
-  const base = a.up >= b.up ? a : b, other = base === a ? b : a;
-  const out = base;
-  out.hist = out.hist.filter(r => r.t > rz);
-  const seen = new Set(out.hist.map(r => r.t));
-  const floor = out.hist.length >= HIST_MAX ? out.hist[0].t : 0;
-  let add = 0;
-  for (const r of other.hist) {
-    if (r.t > rz && r.t > floor && !seen.has(r.t)) { out.hist.push(r); add += Number(r.x) || 0; }
+  if (a.reset < rz) a = soDepois(a, rz);
+  if (b.reset < rz) b = soDepois(b, rz);
+  const ha = comNivel(a), hb = comNivel(b), U = new Map();
+  for (const r of ha) U.set(rid(r), r);
+  for (const r of hb) {
+    const x = U.get(rid(r));
+    if (!x) { U.set(rid(r), r); continue; }
+    soma = false;
+    if (r.v && !x.v) x.v = 1;
   }
-  out.hist.sort((x, y) => x.t - y.t);
-  if (out.hist.length > HIST_MAX) out.hist = out.hist.slice(-HIST_MAX);
-  out.xp += add;
-  for (const id in other.games) {
-    const g = other.games[id], m = out.games[id];
-    const plays = Math.max(g.plays || 0, m ? m.plays || 0 : 0), best = Math.max(g.best || 1, m ? m.best || 1 : 1);
-    if (!m || (g.t || 0) > (m.t || 0)) out.games[id] = Object.assign({}, g, {plays, best});
-    else { m.plays = plays; m.best = best; }
+  const piso = h => h.length >= HIST_MAX ? h[0].t : 0;
+  const de = soma ? 0 : Math.max(piso(ha), piso(hb));
+  const hist = [...U.values()].sort((x, y) => x.t - y.t || (x.g < y.g ? -1 : 1));
+  /* total = o que veio de antes do histórico + as rodadas do histórico, cada uma contada uma vez */
+  const conta = (h, val, so) => h.reduce((n, r) => r.t >= de && (!so || so(r)) ? n + val(r) : n, 0);
+  const total = (ta, tb, val, so) => {
+    const va = Math.max(0, (ta || 0) - conta(ha, val, so)), vb = Math.max(0, (tb || 0) - conta(hb, val, so));
+    return (soma ? va + vb : Math.max(va, vb)) + conta(hist, val, so);
+  };
+  const dias = new Map(hist.map(r => [r.t, diaDe(r)]));
+  const um = () => 1, out = blank(), base = a.up >= b.up ? a : b;
+  out.cfg = base.cfg;
+  out.xp = total(a.xp, b.xp, r => Number(r.x) || 0);
+  const L = niveis([...hist, ...ancoras(a, ha), ...ancoras(b, hb)].sort((x, y) => x.t - y.t));
+  for (const id of new Set([...Object.keys(a.games), ...Object.keys(b.games), ...hist.map(r => r.g)])) {
+    const x = a.games[id] || {}, y = b.games[id] || {}, lv = clamp(L[id] || 1, 1, MAXL);
+    out.games[id] = {lvl: lv, best: Math.max(x.best || 1, y.best || 1, lv), plays: total(x.plays, y.plays, um, r => r.g === id), t: Math.max(x.t || 0, y.t || 0)};
   }
-  for (const k in other.days) {
-    const x = other.days[k], y = out.days[k];
-    if (!y) { out.days[k] = x; continue; }
-    const plan = y.plan || x.plan || [];
-    const p = [...new Set([...(y.p || []), ...(x.p || [])])];
-    out.days[k] = {n: Math.max(x.n || 0, y.n || 0), s: Math.max(x.s || 0, y.s || 0), plan, p, ok: plan.length > 0 && plan.every(i => p.includes(i))};
+  for (const k of new Set([...Object.keys(a.days), ...Object.keys(b.days), ...hist.filter(r => r.t >= de).map(r => dias.get(r.t))])) {
+    const x = a.days[k] || {}, y = b.days[k] || {}, so = r => dias.get(r.t) === k;
+    out.days[k] = Object.assign({}, x, y, {n: total(x.n, y.n, um, so), s: total(x.s, y.s, segs, so)});
   }
+  out.hist = hist.slice(-HIST_MAX);
   out.up = Math.max(a.up, b.up);
   out.reset = rz;
   return out;
@@ -572,7 +621,7 @@ function canon(o) {
   if (o && typeof o === 'object') { const r = {}; for (const k of Object.keys(o).sort()) r[k] = canon(o[k]); return r; }
   return o;
 }
-const sig = s => JSON.stringify(canon([s.xp, s.hist.length, s.hist.length ? s.hist[s.hist.length - 1].t : 0, s.games, s.days, s.cfg, s.reset]));
+const sig = s => JSON.stringify(canon([s.xp, s.hist.length, s.hist.reduce((n, r) => (n + r.t) % 1e15, 0), s.games, s.days, s.cfg, s.reset]));
 
 /* Nível geral a partir do XP: cada nível pede mais que o anterior. */
 function geral(xp) {
@@ -753,13 +802,12 @@ function famLe(id, texto) {
 }
 /* Dois progressos da mesma pessoa que nasceram separados (um em cada aparelho): junta tudo e vale o nível mais alto. */
 function famUne(a, b) {
-  const m = merge(a, b);
-  for (const id in m.games) {
-    const x = (a.games && a.games[id]) || {}, y = (b.games && b.games[id]) || {};
-    if (m.reset && ((x.t || 0) <= m.reset || (y.t || 0) <= m.reset)) continue;
-    m.games[id].lvl = clamp(Math.max(x.lvl || 1, y.lvl || 1), 1, MAXL);
-    if (x.plays && y.plays) m.games[id].plays = x.plays + y.plays;
+  const m = merge(a, b, true);
+  for (const id in m.games) for (const s of [a, b]) {
+    const g = s.games && s.games[id];
+    if (g && (Number(s.reset) || 0) >= m.reset) m.games[id].lvl = clamp(Math.max(m.games[id].lvl, g.lvl || 1), 1, MAXL);
   }
+  for (const id in m.games) m.games[id].best = Math.max(m.games[id].best, m.games[id].lvl);
   return m;
 }
 /* Compara o que está no aparelho com o que está na internet e diz como cada lado fica.
@@ -1689,12 +1737,13 @@ function day() {
 const streak = () => streakOf(S.days);
 function commit(id, L, r, secs, tm) {
   const acc = clamp(Number(r.acc) || 0, 0, 1);
-  const nl = nextLevel(L, acc);
-  const xp = Math.round(acc * 60 + L * 4 + (nl > L ? 20 : 0));
+  /* fez = nível em que esta rodada deixa o jogo; se outro aparelho subiu mais durante a partida, vale o mais alto */
+  const fez = nextLevel(L, acc), nl = lvl(id) > L ? lvl(id) : fez;
+  const xp = Math.round(acc * 60 + L * 4 + (fez > L ? 20 : 0));
   const t = Date.now(), g0 = geral(S.xp);
   const g = S.games[id] || (S.games[id] = {lvl: 1, best: 1, plays: 0, t: 0});
   g.lvl = nl; g.best = Math.max(g.best || 1, nl); g.plays = (g.plays || 0) + 1; g.t = t;
-  S.hist.push(Object.assign({t, g: id, l: L, a: pctDe(acc), r: Math.round(r.rt || 0), x: xp}, tm || {}));
+  S.hist.push(Object.assign({t, g: id, l: L, a: pctDe(acc), r: Math.round(r.rt || 0), x: xp, n: fez, d: Math.round(secs)}, tm || {}));
   if (S.hist.length > HIST_MAX) S.hist = S.hist.slice(-HIST_MAX);
   S.xp += xp;
   const d = day();
